@@ -414,9 +414,7 @@ function panelRealProfitTotal(panelIndex) {
     const realProfit = panelProfit(row);
     const dollarProfit = panelDollarProfit(row);
     const estimatedRealProfit = realProfit ?? (dollarProfit !== null && data.usdBrlRate ? dollarProfit * data.usdBrlRate : 0);
-    const displayedRowTotal = estimatedRealProfit * panelUnitCount(row);
-    const rowTotalInCents = Math.round((displayedRowTotal + Number.EPSILON) * 100) / 100;
-    return total + rowTotalInCents;
+    return total + estimatedRealProfit * panelUnitCount(row);
   }, 0);
 }
 
