@@ -319,7 +319,31 @@ function filteredItems() {
 }
 
 function normalizeSearchText(value) {
-  return String(value ?? '').normalize('NFC').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
+}
+
+function accountMatchesSearch(account, query = normalizeSearchText(searchTerm)) {
+  const fields = [...Object.values(account), rebirthLabel(account)];
+  return normalizeSearchText(fields.join(' ')).includes(query);
+}
+
+function renderSearchItem(item) {
+  const account = accountFor(item);
+  const category = escapeHtml(itemAccountCustomCategory(item) || (itemAccountRebirth(item) ? `Rebirth ${itemAccountRebirth(item)}` : 'Categoria não informada'));
+  const publicationStatus = publicationOptions.find((option) => option.value === item.publicationStatus)?.value ?? '';
+  const buttons = publicationOptions.map((option) => `<button type="button" class="publication-dot-button publication-dot-${option.value} ${publicationStatus === option.value ? 'selected' : ''}" data-item-publication-status="${option.value}" data-item-id="${item.id}" aria-label="${option.label}" aria-pressed="${publicationStatus === option.value}" title="${option.label}"></button>`).join('');
+  return `<li class="item-publication-${publicationStatus || 'none'} search-item-result"><div class="search-item-copy"><span class="item-account-label">${itemLabel(item)}</span><small>Conta: ${escapeHtml(itemAccountNick(item))} · Categoria: ${account ? escapeHtml(rebirthLabel(account)) : category}</small></div><span class="item-publication-buttons" aria-label="Status de publica&ccedil;&atilde;o">${buttons}</span><span class="item-row-actions"><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`;
+}
+
+function renderSearchResults() {
+  const query = normalizeSearchText(searchTerm);
+  const accounts = data.accounts.filter((account) => accountMatchesSearch(account, query));
+  const items = data.items.filter((item) => {
+    const account = accountFor(item);
+    return normalizeSearchText([...Object.values(item), ...Object.values(account ?? {})].join(' ')).includes(query);
+  });
+  const empty = '<div class="empty-state"><strong>Nenhum cadastro encontrado</strong><span>Confira o texto digitado ou tente outro termo.</span></div>';
+  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> BUSCA GLOBAL</div><h1>Resultados da busca</h1><p>Resultados para “${escapeHtml(searchTerm)}” em contas e itens cadastrados.</p></div></section><section class="panel search-results-panel"><div class="panel-heading"><div><h2>Contas</h2><p>${accounts.length} resultado(s)</p></div></div>${accounts.length ? `<section class="account-grid">${accounts.map((account) => renderManagedAccountCard(account, isRebirthItemsAccount(account))).join('')}</section>` : empty}</section><section class="panel search-results-panel"><div class="panel-heading"><div><h2>Itens</h2><p>${items.length} resultado(s)</p></div></div>${items.length ? `<ul class="item-account-items search-item-results">${items.map(renderSearchItem).join('')}</ul>` : empty}</section>`;
 }
 
 function renderTable(items, compact = false) {
@@ -678,11 +702,11 @@ function renderModal() {
 }
 
 function render() {
-  const pages = { dashboard: renderDashboard, accounts: renderAccounts, 'accounts-items': renderAccounts, 'items-rebirth': renderAccounts, items: renderItems, history: renderHistoryPage };
+  const pages = { dashboard: renderDashboard, search: renderSearchResults, accounts: renderAccounts, 'accounts-items': renderAccounts, 'items-rebirth': renderAccounts, items: renderItems, history: renderHistoryPage };
   const currentPage = pages[page]();
   const navItems = [['dashboard', 'Visão geral', 'grid'], ['accounts', 'Contas Rebirth', 'users'], ['accounts-items', 'Contas com Itens', 'users'], ['items-rebirth', 'Itens para Rebirth', 'game'], ['items', 'Itens', 'box'], ['history', 'Histórico', 'clock']];
   document.querySelector('#app').innerHTML = `<div class="app-shell"><aside class="sidebar"><div class="workspace-label">ESPAÇO DE TRABALHO</div><nav class="primary-nav">${navItems.map(([id, label, symbol]) => `<button class="nav-link ${page === id ? 'active' : ''}" data-page="${id}" aria-label="${label}">${icon(symbol)}<span>${label}</span></button>`).join('')}</nav></aside>
-    <main class="main-area"><header class="topbar"><div class="breadcrumb"><span>Espaço de trabalho</span>${icon('chevron')}<strong>${navItems.find(([id]) => id === page)?.[1] ?? 'Visão geral'}</strong></div><div class="topbar-actions"><label class="search-box">${icon('search')}<input id="global-search" type="search" placeholder="Buscar itens, contas..." value="${escapeHtml(searchTerm)}"><kbd>Ctrl K</kbd></label></div></header><div class="content-area">${currentPage}<footer class="app-footer"><span>VAULT INVENTORY <span>·</span> SEU INVENTÁRIO, MAIS SIMPLES.</span></footer></div></main></div>${renderModal()}<div class="toast" role="status"></div>`;
+    <main class="main-area"><header class="topbar"><div class="breadcrumb"><span>Espaço de trabalho</span>${icon('chevron')}<strong>${page === 'search' ? 'Busca global' : navItems.find(([id]) => id === page)?.[1] ?? 'Visão geral'}</strong></div><div class="topbar-actions"><label class="search-box">${icon('search')}<input id="global-search" type="search" placeholder="Buscar itens, contas..." value="${escapeHtml(searchTerm)}"><kbd>Ctrl K</kbd></label></div></header><div class="content-area">${currentPage}<footer class="app-footer"><span>VAULT INVENTORY <span>·</span> SEU INVENTÁRIO, MAIS SIMPLES.</span></footer></div></main></div>${renderModal()}<div class="toast" role="status"></div>`;
 }
 
 function showToast(message, isError = false) {
@@ -934,6 +958,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
   }
   if (target.dataset.page) {
     page = target.dataset.page;
+    searchTerm = '';
     if (['accounts', 'accounts-items', 'items-rebirth'].includes(page)) {
       selectedRebirth = null;
       selectedAccountCategory = null;
@@ -1195,7 +1220,7 @@ document.querySelector('#app').addEventListener('input', (event) => {
   if (event.target.id !== 'global-search') return;
   const start = event.target.selectionStart;
   searchTerm = event.target.value;
-  if (searchTerm.trim() && (page !== 'accounts' || filteredItems().length)) page = 'items';
+  page = searchTerm.trim() ? 'search' : 'dashboard';
   const selection = start;
   render();
   const input = document.querySelector('#global-search');
