@@ -332,6 +332,8 @@ function renderDashboard() {
   const coloredStockItems = dashboardStockItems();
   const totalUnits = coloredStockItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
   const restock = data.items.filter((item) => itemStatus(item) === 'restock').length;
+  const eldoradoProfit = panelRealProfitTotal(0);
+  const ggmaxProfit = panelRealProfitTotal(1);
   const visible = filteredItems().slice(0, 5);
   const rebirthAccounts = data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && rebirthOptions.some((option) => Number(account.categoryRebirth) === option.value));
   const rebirthCounts = rebirthOptions.map((option) => ({ rebirth: option.value, count: rebirthAccounts.filter((account) => Number(account.categoryRebirth) === option.value).length }));
@@ -341,8 +343,8 @@ function renderDashboard() {
     <section class="stats-grid">
       <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${rebirthAccounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon green">${icon('box')}</span><span class="stat-caption">ITENS EM ESTOQUE</span></div><div class="stat-value">${totalUnits}<span class="stat-unit"> unidades</span></div><div class="stat-foot">${coloredStockItems.length} tipos de itens cadastrados</div></article>
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">ANUNCIADOS</span></div><div class="stat-value">${listed}<span class="stat-unit"> itens</span></div><div class="stat-foot"><span class="status-dot status-dot-green"></span> disponíveis para negociação</div></article>
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">PRECISAM DE ATENÇÃO</span></div><div class="stat-value">${restock}<span class="stat-unit"> itens</span></div><div class="stat-foot">${restock ? 'Estoque no mínimo ou abaixo dele' : 'Tudo em dia por aqui'}</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">LUCRO ELDORADO | PAINEL 1</span></div><div class="stat-value">${panelTotalLabel(eldoradoProfit)}</div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">LUCRO GGMAX | PAINEL 2</span></div><div class="stat-value">${panelTotalLabel(ggmaxProfit)}</div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
     </section>
     <section class="dashboard-grid">
       <article class="panel inventory-panel"><div class="panel-heading"><div><h2>${searchTerm ? 'Resultados da pesquisa' : 'Itens recentes'}</h2><p>${searchTerm ? `${filteredItems().length} resultado(s) encontrados` : 'Visão rápida do seu inventário'}</p></div><button class="text-button" data-page="items">Ver todos ${icon('arrow')}</button></div>${renderTable(visible, true)}</article>
@@ -403,6 +405,12 @@ function panelDollarProfit(row) {
 
 function panelUnitCount(row) {
   return data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && Number(account.categoryRebirth) === Number(row.rebirth)).length;
+}
+
+function panelRealProfitTotal(panelIndex) {
+  const panel = data.profitPanels[panelIndex];
+  if (!panel) return 0;
+  return panel.rows.reduce((total, row) => total + (panelProfit(row) ?? 0) * panelUnitCount(row), 0);
 }
 
 function formatPanelReal(value) {
