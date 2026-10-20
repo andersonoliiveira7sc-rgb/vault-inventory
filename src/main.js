@@ -306,7 +306,8 @@ function renderAccounts() {
   const accountTitle = selectedRebirth === 'legacy'
     ? 'Contas anteriores'
     : rebirthOptions.find((option) => option.value === Number(selectedRebirth))?.label;
-  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SUAS CONTAS</div><h1>Contas de jogo</h1><p>Organize seus perfis por jogo e nível de Rebirth.</p></div><button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button></section>
+  const bulkAccountAction = typeof selectedRebirth === 'number' ? 'data-bulk-account' : '';
+  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SUAS CONTAS</div><h1>Contas de jogo</h1><p>Organize seus perfis por jogo e nível de Rebirth.</p></div><button class="button button-primary" data-action="add-account" ${bulkAccountAction}>${icon('plus')} Nova conta</button></section>
     ${selectedRebirth === null ? `<div class="page-toolbar"><span class="result-count">${accounts.length} conta${accounts.length === 1 ? '' : 's'} cadastrada${accounts.length === 1 ? '' : 's'}</span><span class="toolbar-filter">${icon('game')} Selecione uma categoria para ver as contas</span></div>
     <section class="rebirth-options-grid">${rebirthOptions.map((option) => {
       const count = accounts.filter((account) => Number(account.categoryRebirth) === option.value).length;
@@ -320,7 +321,7 @@ function renderAccounts() {
       const passwordVisible = revealedPasswords.has(account.id);
       const publicationStatus = publicationOptions.find((option) => option.value === account.publicationStatus)?.value ?? '';
       return `<article class="account-card publication-${publicationStatus || 'none'}"><div class="account-card-top"><span class="account-category-label">${escapeHtml(rebirthLabel(account))}</span><button class="icon-button" data-edit-account="${account.id}" aria-label="Editar conta">${icon('more')}</button></div><h3>${escapeHtml(account.nick)}</h3><div class="credential-list"><div><span>Senha</span><strong>${passwordVisible ? escapeHtml(account.password || 'Não informada') : '••••••••'}</strong><button class="password-toggle" data-toggle-password="${account.id}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${account.email ? `<div><span>E-mail</span><strong>${escapeHtml(account.email)}</strong></div>` : ''}${account.note ? `<div><span>Observação</span><strong>${escapeHtml(account.note)}</strong></div>` : ''}</div><div class="account-card-footer"><span>${items.length} itens · ${units} un.</span><div class="publication-buttons" aria-label="Status de publicação">${publicationOptions.map((option) => `<button type="button" class="publication-button ${publicationStatus === option.value ? 'selected' : ''}" data-publication-status="${option.value}" data-account-id="${account.id}" aria-label="${option.label}" aria-pressed="${publicationStatus === option.value}" title="${option.label}">${option.emoji}</button>`).join('')}</div></div></article>`;
-    }).join('')}</section>` : `<div class="empty-state large-empty">${icon('users')}<strong>Nenhum cadastro nesta categoria</strong><span>Adicione uma conta para esta opção de Rebirth.</span><button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button></div>`}`}`;
+    }).join('')}</section>` : `<div class="empty-state large-empty">${icon('users')}<strong>Nenhum cadastro nesta categoria</strong><span>Adicione uma conta para esta opção de Rebirth.</span><button class="button button-primary" data-action="add-account" ${bulkAccountAction}>${icon('plus')} Nova conta</button></div>`}`}`;
 }
 
 function renderItemRow(item) {
@@ -381,10 +382,25 @@ function renderHistoryPage() {
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> RASTREABILIDADE</div><h1>Histórico</h1><p>Acompanhe as últimas alterações feitas no seu inventário.</p></div></section><section class="panel activity-panel history-page"><div class="panel-heading"><div><h2>Todas as atividades</h2><p>Exibindo até ${data.history.length} registros recentes</p></div><span class="heading-icon">${icon('clock')}</span></div>${renderHistory()}</section>`;
 }
 
+function renderBulkAccountEntry(index) {
+  const label = index + 1;
+  return `<fieldset class="bulk-account-entry" data-account-entry><legend>Conta ${label}</legend><button type="button" class="icon-button bulk-account-remove" data-remove-account-entry aria-label="Remover conta ${label}" ${index === 0 ? 'hidden' : ''}>${icon('trash')}</button><div class="credential-fields-grid"><label>Nick<input data-account-field="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta"></label><label>Senha<span class="password-input-wrap"><input data-account-field="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleat&oacute;rios</button><label>E-mail (opcional)<input data-account-field="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com"></label><label>Observa&ccedil;&atilde;o (opcional)<input data-account-field="note" maxlength="200" placeholder="Anota&ccedil;&otilde;es sobre a conta"></label></fieldset>`;
+}
+
+function renderAccountForm(editing, bulkAccount, selectedCategory) {
+  const options = `<option value="" disabled ${selectedCategory ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(selectedCategory) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}`;
+  const fields = bulkAccount
+    ? `<div class="account-form-fields" data-account-fields><div class="bulk-account-list" data-bulk-account-list data-next-index="1">${renderBulkAccountEntry(0)}</div><button type="button" class="secondary-button bulk-account-add" data-add-account-entry>${icon('plus')} Adicionar outra conta</button></div>`
+    : `<div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<span class="password-input-wrap"><input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleat&oacute;rios</button><label>E-mail (opcional)<input name="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Anota&ccedil;&otilde;es sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>`;
+  return `<label>Tipo da conta<select name="categoryRebirth" required>${options}</select></label>${fields}`;
+}
+
 function renderModal() {
   if (!modal) return '';
   const isAccount = modal.kind === 'account';
+  const bulkAccount = isAccount && modal.bulk === true;
   const editing = modal.id ? (isAccount ? data.accounts.find((record) => record.id === modal.id) : data.items.find((record) => record.id === modal.id)) : null;
+  const selectedCategory = editing?.categoryRebirth ?? modal.categoryRebirth;
   const editingItemAccount = editing && !isAccount ? accountFor(editing) : null;
   const itemAccount = !isAccount ? (editing ? {
     nick: itemAccountNick(editing),
@@ -394,10 +410,10 @@ function renderModal() {
     categoryRebirth: itemAccountRebirth(editing),
   } : modal.account ?? {}) : {};
   const selectedEmojis = !isAccount && editing ? parseItemEmojis(editing.emojis) : [];
-  const title = editing ? `Editar ${isAccount ? 'conta' : 'item'}` : `Nova ${isAccount ? 'conta' : 'item'}`;
+  const title = editing ? `Editar ${isAccount ? 'conta' : 'item'}` : bulkAccount ? 'Novas contas' : `Nova ${isAccount ? 'conta' : 'item'}`;
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
-    <form id="record-form" data-kind="${isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}">
-      ${isAccount ? `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${editing ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(editing?.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<span class="password-input-wrap"><input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleat&oacute;rios</button><label>E-mail (opcional)<input name="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Anota&ccedil;&otilde;es sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>` : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis${renderEmojiPicker(selectedEmojis)}</label></div>`}
+    <form id="record-form" data-kind="${isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}" data-bulk="${bulkAccount}">
+      ${isAccount ? renderAccountForm(editing, bulkAccount, selectedCategory) : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis${renderEmojiPicker(selectedEmojis)}</label></div>`}
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alteracoes' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
@@ -418,10 +434,10 @@ function showToast(message, isError = false) {
   toastTimer = setTimeout(() => toast.classList.remove('visible'), 3200);
 }
 
-function openModal(kind, id = null) {
-  modal = { kind, id };
+function openModal(kind, id = null, options = {}) {
+  modal = { kind, id, ...options };
   render();
-  document.querySelector(kind === 'account' ? '.modal select[name="categoryRebirth"]' : '.modal input')?.focus();
+  document.querySelector(options.bulk ? '.modal [data-account-field="nick"]' : kind === 'account' ? '.modal select[name="categoryRebirth"]' : '.modal input')?.focus();
 }
 
 function deleteRecord(kind, id) {
@@ -450,19 +466,45 @@ function saveForm(form) {
   const id = form.dataset.id;
   if (isAccount) {
     const categoryRebirth = Number(values.categoryRebirth);
-    const nick = values.nick.trim();
-    const record = { ...data.accounts.find((account) => account.id === id), id: id || makeId(), name: nick, nick, password: values.password, email: (values.email ?? '').trim(), categoryRebirth, rebirth: categoryRebirth, note: (values.note ?? '').trim() };
-    const index = data.accounts.findIndex((account) => account.id === id);
-    if (index >= 0) {
-      data.accounts[index] = record;
-      addHistory('Conta atualizada', `${record.nick} · Rebirth ${record.categoryRebirth}`, 'account');
+    if (form.dataset.bulk === 'true') {
+      const records = [...form.querySelectorAll('[data-account-entry]')].map((entry) => {
+        const field = (name) => entry.querySelector(`[data-account-field="${name}"]`).value.trim();
+        const nick = field('nick');
+        return {
+          id: makeId(),
+          name: nick,
+          nick,
+          password: entry.querySelector('[data-account-field="password"]').value,
+          email: field('email'),
+          categoryRebirth,
+          rebirth: categoryRebirth,
+          note: field('note'),
+        };
+      });
+      data.accounts.push(...records);
+      addHistory(
+        records.length === 1 ? 'Nova conta cadastrada' : `${records.length} novas contas cadastradas`,
+        `${records.slice(0, 3).map((record) => record.nick).join(', ')}${records.length > 3 ? ', ...' : ''} · Rebirth ${categoryRebirth}`,
+        'account',
+      );
+      selectedRebirth = categoryRebirth;
+      searchTerm = '';
+      page = 'accounts';
     } else {
-      data.accounts.push(record);
-      addHistory('Nova conta cadastrada', `${record.nick} · Rebirth ${record.categoryRebirth}`, 'account');
+      const nick = values.nick.trim();
+      const record = { ...data.accounts.find((account) => account.id === id), id: id || makeId(), name: nick, nick, password: values.password, email: (values.email ?? '').trim(), categoryRebirth, rebirth: categoryRebirth, note: (values.note ?? '').trim() };
+      const index = data.accounts.findIndex((account) => account.id === id);
+      if (index >= 0) {
+        data.accounts[index] = record;
+        addHistory('Conta atualizada', `${record.nick} · Rebirth ${record.categoryRebirth}`, 'account');
+      } else {
+        data.accounts.push(record);
+        addHistory('Nova conta cadastrada', `${record.nick} · Rebirth ${record.categoryRebirth}`, 'account');
+      }
+      selectedRebirth = categoryRebirth;
+      searchTerm = '';
+      page = 'accounts';
     }
-    selectedRebirth = categoryRebirth;
-    searchTerm = '';
-    page = 'accounts';
   } else {
     const previous = data.items.find((item) => item.id === id);
     const accountId = previous?.accountId;
@@ -494,7 +536,7 @@ function saveForm(form) {
   modal = null;
   persist();
   render();
-  showToast(`${isAccount ? 'Conta' : 'Item'} salvo com sucesso.`);
+  showToast(form.dataset.bulk === 'true' ? 'Contas salvas com sucesso.' : `${isAccount ? 'Conta' : 'Item'} salvo com sucesso.`);
 }
 
 function normalizeHeader(value) {
@@ -627,9 +669,32 @@ document.querySelector('#app').addEventListener('click', (event) => {
     render();
     return;
   }
-  if (target.dataset.action === 'add-account') return openModal('account');
+  if (target.dataset.action === 'add-account') {
+    const bulk = target.hasAttribute('data-bulk-account');
+    return openModal('account', null, bulk ? { bulk: true, categoryRebirth: selectedRebirth } : {});
+  }
   if (target.dataset.action === 'add-item') return openModal('item');
   if (target.dataset.action === 'import') return document.querySelector('#file-input').click();
+  if (target.hasAttribute('data-add-account-entry')) {
+    const list = target.closest('form').querySelector('[data-bulk-account-list]');
+    const index = Number(list.dataset.nextIndex);
+    list.insertAdjacentHTML('beforeend', renderBulkAccountEntry(index));
+    list.dataset.nextIndex = String(index + 1);
+    list.lastElementChild.querySelector('[data-account-field="nick"]').focus();
+    return;
+  }
+  if (target.hasAttribute('data-remove-account-entry')) {
+    const list = target.closest('[data-bulk-account-list]');
+    target.closest('[data-account-entry]').remove();
+    const entries = [...list.querySelectorAll('[data-account-entry]')];
+    entries.forEach((entry, index) => {
+      entry.querySelector('legend').textContent = `Conta ${index + 1}`;
+      const removeButton = entry.querySelector('[data-remove-account-entry]');
+      removeButton.hidden = index === 0;
+      removeButton.setAttribute('aria-label', `Remover conta ${index + 1}`);
+    });
+    return;
+  }
   if (target.dataset.selectEmoji) {
     const picker = target.closest('.emoji-picker');
     const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
@@ -742,9 +807,11 @@ document.querySelector('#app').addEventListener('click', (event) => {
   }
   if (target.hasAttribute('data-generate-credentials')) {
     try {
-      const form = target.closest('form');
-      form.elements.nick.value = randomString('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 7);
-      form.elements.password.value = randomString('0123456789', 8);
+      const entry = target.closest('[data-account-entry]');
+      const nickInput = entry?.querySelector('[data-account-field="nick"]') ?? target.closest('form').elements.nick;
+      const passwordInput = entry?.querySelector('[data-account-field="password"]') ?? target.closest('form').elements.password;
+      nickInput.value = randomString('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 7);
+      passwordInput.value = randomString('0123456789', 8);
       showToast('Nick e senha gerados.');
     } catch (error) {
       console.error('Não foi possível gerar as credenciais.', error);

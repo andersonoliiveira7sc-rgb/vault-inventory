@@ -24,7 +24,7 @@ Na aplicação, use **Importar planilha** e selecione um arquivo `.xlsx` ou `.cs
 
 ## Cadastro de contas
 
-Cadastre cada conta escolhendo um Rebirth de 10 a 19 e informe nick, senha, e-mail (opcional) e, opcionalmente, uma observação. O formulário permite gerar um nick aleatório de 7 letras maiúsculas e uma senha de 8 dígitos. Na aba **Contas**, cada categoria mostra a quantidade de cadastros; clique nela para consultar os registros. O cadastro recém-salvo aparece imediatamente na sua categoria. Nos cartões, use 🔵 para GGMAX, 🟡 para Eldorado e ⚪ para ambas as plataformas; a faixa colorida indica a seleção atual.
+Cadastre cada conta escolhendo um Rebirth de 10 a 19 e informe nick, senha, e-mail (opcional) e, opcionalmente, uma observação. O formulário permite gerar um nick aleatório de 7 letras maiúsculas e uma senha de 8 dígitos. Na aba **Contas**, cada categoria mostra a quantidade de cadastros; clique nela para consultar os registros. Dentro de uma categoria, **Nova conta** abre o cadastro múltiplo com o Rebirth já selecionado; use **Adicionar outra conta** para incluir vários cadastros dessa categoria de uma só vez. Fora da categoria, o cadastro continua sendo individual. Nos cartões, use 🔵 para GGMAX, 🟡 para Eldorado e ⚪ para ambas as plataformas; a faixa colorida indica a seleção atual.
 
 ## Cadastro de itens
 
