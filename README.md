@@ -1,0 +1,27 @@
+# Vault — Gestão de inventário gamer
+
+Aplicação web para organizar contas de jogos, itens, estoque, anúncios e histórico. Os dados ficam salvos localmente no navegador.
+
+## Estrutura
+
+- `index.html`: entrada da aplicação.
+- `src/main.js`: telas, interações, persistência local e importação de planilhas.
+- `src/style.css`: identidade visual escura e layout responsivo.
+- `package.json`: scripts e dependências do projeto.
+
+## Executar no computador
+
+1. Instale o Node.js (versão 20 ou superior).
+2. Abra um terminal nesta pasta e execute `npm install`.
+3. Execute `npm run dev`.
+4. Abra no navegador o endereço mostrado pelo Vite, normalmente `http://localhost:5173`.
+
+Para gerar a versão de produção, execute `npm run build`. Os arquivos prontos serão criados na pasta `dist`.
+
+## Importar planilha
+
+Na aplicação, use **Importar planilha** e selecione um arquivo `.xlsx` ou `.csv`. A primeira aba deve conter uma coluna `Nome` ou `Item`. Colunas reconhecidas: `Conta`, `Jogo`, `Rebirth`, `Categoria`, `Raridade`, `Quantidade`, `Estoque mínimo` e `Status`. Se a conta ainda não existir, ela será criada durante a importação.
+
+## Dados e privacidade
+
+Esta primeira versão não requer servidor ou cadastro: os dados são armazenados no `localStorage` do navegador em uso. Limpar os dados do navegador remove esse inventário.

@@ -1,0 +1,17 @@
+{
+  "name": "vault-inventory",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "read-excel-file": "^9.3.12"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}
