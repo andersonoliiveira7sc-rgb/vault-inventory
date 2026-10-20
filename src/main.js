@@ -161,6 +161,7 @@ function normalizedSearch(value) {
 
 function parseItemEmojis(value = '') {
   let remaining = String(value);
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
   const options = [...new Map(itemEmojiOptions.map((option) => [option.emoji, option])).values()]
     .sort((left, right) => right.emoji.length - left.emoji.length);
   const selected = [];
@@ -172,13 +173,9 @@ function parseItemEmojis(value = '') {
       selected.push(next.emoji);
       remaining = remaining.slice(next.emoji.length);
     } else {
-      const character = Array.from(remaining)[0];
-      if (selected.length && !itemEmojiOptions.some((option) => option.emoji === selected[selected.length - 1])) {
-        selected[selected.length - 1] += character;
-      } else {
-        selected.push(character);
-      }
-      remaining = remaining.slice(character.length);
+      const grapheme = segmenter ? segmenter.segment(remaining)[Symbol.iterator]().next().value.segment : Array.from(remaining)[0];
+      selected.push(grapheme);
+      remaining = remaining.slice(grapheme.length);
     }
   }
   return selected;
@@ -925,7 +922,21 @@ document.querySelector('#app').addEventListener('input', (event) => {
   if (event.target.id === 'emoji-search') {
     const picker = event.target.closest('.emoji-picker');
     const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
-    updateEmojiPicker(picker, selected, event.target.value);
+    const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+    const graphemes = segmenter ? [...segmenter.segment(event.target.value)].map((part) => part.segment) : Array.from(event.target.value);
+    const directEmojis = graphemes.filter((part) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part));
+    const query = graphemes.filter((part) => !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part)).join('');
+    if (directEmojis.length) {
+      const nextSelection = [...selected, ...directEmojis.filter((emoji) => !selected.includes(emoji))];
+      const selectedContainer = picker.querySelector('.emoji-selected');
+      const freshPicker = document.createElement('div');
+      freshPicker.innerHTML = renderEmojiPicker(nextSelection);
+      selectedContainer.replaceWith(freshPicker.querySelector('.emoji-selected'));
+      picker.querySelector('input[name="emojis"]').value = nextSelection.join('');
+      event.target.value = query;
+      event.target.setSelectionRange(query.length, query.length);
+    }
+    updateEmojiPicker(picker, directEmojis.length ? parseItemEmojis(picker.querySelector('input[name="emojis"]').value) : selected, query);
     return;
   }
   if (event.target.id !== 'global-search') return;
