@@ -383,6 +383,18 @@ function panelProfit(row) {
   return grossInReal * (1 - fee / 100);
 }
 
+function panelDollarProfit(row) {
+  if (!String(row.dollar ?? '').trim()) return null;
+  const value = parsePanelNumber(row.dollar);
+  if (value === null) return null;
+  const fee = parsePanelNumber(row.fee) ?? 0;
+  return value * (1 - fee / 100);
+}
+
+function panelUnitCount(row) {
+  return data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && Number(account.categoryRebirth) === Number(row.rebirth)).length;
+}
+
 function formatPanelReal(value) {
   return value === null ? '—' : value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
@@ -392,11 +404,45 @@ function panelProfitLabel(row) {
   return formatPanelReal(panelProfit(row));
 }
 
+function panelDollarProfitLabel(row) {
+  const value = panelDollarProfit(row);
+  return value === null ? '—' : value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+function panelTotalLabel(value, currency = 'BRL') {
+  return value === null ? '—' : value.toLocaleString(currency === 'USD' ? 'en-US' : 'pt-BR', { style: 'currency', currency });
+}
+
+function refreshProfitRowOutputs(panelIndex, rowIndex) {
+  const row = data.profitPanels[panelIndex]?.rows[rowIndex];
+  if (!row) return;
+  const key = `${panelIndex}-${rowIndex}`;
+  const dollar = panelDollarProfit(row);
+  const real = panelProfit(row);
+  const units = panelUnitCount(row);
+  const updates = [
+    [`[data-profit-dollar-output="${key}"]`, panelDollarProfitLabel(row)],
+    [`[data-profit-output="${key}"]`, panelProfitLabel(row)],
+    [`[data-profit-units="${key}"]`, String(units)],
+    [`[data-profit-dollar-total="${key}"]`, panelTotalLabel(dollar === null ? null : dollar * units, 'USD')],
+    [`[data-profit-total="${key}"]`, panelTotalLabel(real === null ? null : real * units)],
+  ];
+  updates.forEach(([selector, value]) => {
+    const output = document.querySelector(selector);
+    if (output) output.textContent = value;
+  });
+}
+
 function renderProfitPanels() {
   const rateText = data.usdBrlRate
-    ? `Cotação de venda PTAX: 1 USD = ${formatPanelReal(data.usdBrlRate)}${data.usdBrlTimestamp ? ` · ${escapeHtml(data.usdBrlTimestamp)}` : ''}`
-    : 'Buscando cotação USD/BRL do Banco Central…';
-  return `<section class="profit-panels-grid">${data.profitPanels.map((panel, panelIndex) => `<article class="panel profit-panel"><div class="profit-panel-heading"><input type="text" maxlength="100" aria-label="Título do painel ${panelIndex + 1}" data-profit-title="${panelIndex}" value="${escapeHtml(panel.title)}"><span>PAINEL ${panelIndex + 1}</span></div><p class="profit-rate" data-usd-rate-status>${rateText}</p><div class="profit-table-wrap"><table class="profit-table"><thead><tr><th>Rebirth</th><th>Valor dólar</th><th>Valor real</th><th>Taxa (%)</th><th>Lucro (R$)</th></tr></thead><tbody>${panel.rows.map((row, rowIndex) => `<tr><td><input type="number" min="0" step="1" aria-label="Rebirth da linha ${rowIndex + 1}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="rebirth" value="${escapeHtml(row.rebirth)}"></td><td><label class="profit-money-input"><span>$</span><input type="text" inputmode="decimal" aria-label="Valor em dólar, Rebirth ${escapeHtml(row.rebirth)}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="dollar" value="${escapeHtml(row.dollar)}"></label></td><td><label class="profit-money-input"><span>R$</span><input type="text" inputmode="decimal" aria-label="Valor em reais, Rebirth ${escapeHtml(row.rebirth)}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="real" value="${escapeHtml(row.real)}"></label></td><td><label class="profit-money-input"><input type="text" inputmode="decimal" aria-label="Taxa em porcentagem, Rebirth ${escapeHtml(row.rebirth)}" placeholder="%" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="fee" value="${escapeHtml(row.fee)}"><span>%</span></label></td><td><output data-profit-output="${panelIndex}-${rowIndex}">${panelProfitLabel(row)}</output></td></tr>`).join('')}</tbody></table></div></article>`).join('')}</section>`;
+    ? `Cota??o de venda PTAX: 1 USD = ${formatPanelReal(data.usdBrlRate)}${data.usdBrlTimestamp ? ` ? ${escapeHtml(data.usdBrlTimestamp)}` : ''}`
+    : 'Buscando cota??o USD/BRL do Banco Central?';
+  return `<section class="profit-panels-grid">${data.profitPanels.map((panel, panelIndex) => `<article class="panel profit-panel"><div class="profit-panel-heading"><input type="text" maxlength="100" aria-label="T?tulo do painel ${panelIndex + 1}" data-profit-title="${panelIndex}" value="${escapeHtml(panel.title)}"><span>PAINEL ${panelIndex + 1}</span></div><p class="profit-rate" data-usd-rate-status>${rateText}</p><div class="profit-table-wrap"><table class="profit-table"><thead><tr><th>Rebirth</th><th>Valor d?lar</th><th>Valor real</th><th>Taxa (%)</th><th>Lucro (US$)</th><th>Lucro (R$)</th><th>Unidades</th><th>Lucro total (US$)</th><th>Lucro total (R$)</th></tr></thead><tbody>${panel.rows.map((row, rowIndex) => {
+    const units = panelUnitCount(row);
+    const usd = panelDollarProfit(row);
+    const brl = panelProfit(row);
+    return `<tr><td><input type="number" min="0" step="1" aria-label="Rebirth da linha ${rowIndex + 1}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="rebirth" value="${escapeHtml(row.rebirth)}"></td><td><label class="profit-money-input"><span>$</span><input type="text" inputmode="decimal" aria-label="Valor em d?lar, Rebirth ${escapeHtml(row.rebirth)}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="dollar" value="${escapeHtml(row.dollar)}"></label></td><td><label class="profit-money-input"><span>R$</span><input type="text" inputmode="decimal" aria-label="Valor em reais, Rebirth ${escapeHtml(row.rebirth)}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="real" value="${escapeHtml(row.real)}"></label></td><td><label class="profit-money-input"><input type="text" inputmode="decimal" aria-label="Taxa em porcentagem, Rebirth ${escapeHtml(row.rebirth)}" placeholder="%" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="fee" value="${escapeHtml(row.fee)}"><span>%</span></label></td><td><output data-profit-dollar-output="${panelIndex}-${rowIndex}">${panelDollarProfitLabel(row)}</output></td><td><output data-profit-output="${panelIndex}-${rowIndex}">${panelProfitLabel(row)}</output></td><td><output data-profit-units="${panelIndex}-${rowIndex}">${units}</output></td><td><output data-profit-dollar-total="${panelIndex}-${rowIndex}">${panelTotalLabel(usd === null ? null : usd * units, 'USD')}</output></td><td><output data-profit-total="${panelIndex}-${rowIndex}">${panelTotalLabel(brl === null ? null : brl * units)}</output></td></tr>`;
+  }).join('')}</tbody></table></div></article>`).join('')}</section>`;
 }
 
 async function refreshUsdBrlRate() {
@@ -418,10 +464,7 @@ async function refreshUsdBrlRate() {
       document.querySelectorAll('[data-usd-rate-status]').forEach((element) => {
         element.textContent = `Cotação de venda PTAX: 1 USD = ${formatPanelReal(data.usdBrlRate)} · ${data.usdBrlTimestamp}`;
       });
-      data.profitPanels.forEach((panel, panelIndex) => panel.rows.forEach((row, rowIndex) => {
-        const output = document.querySelector(`[data-profit-output="${panelIndex}-${rowIndex}"]`);
-        if (output) output.textContent = panelProfitLabel(row);
-      }));
+      data.profitPanels.forEach((panel, panelIndex) => panel.rows.forEach((row, rowIndex) => refreshProfitRowOutputs(panelIndex, rowIndex)));
       return;
     }
     if (status) status.textContent = data.usdBrlRate ? `Cotação salva: 1 USD = ${formatPanelReal(data.usdBrlRate)} · não foi possível atualizar agora.` : 'Cotação indisponível; os valores em dólar não podem ser calculados no momento.';
@@ -1073,8 +1116,7 @@ document.querySelector('#app').addEventListener('input', (event) => {
       row.dollar = '';
       document.querySelector(`[data-profit-panel="${panelIndex}"][data-profit-row="${rowIndex}"][data-profit-field="dollar"]`).value = '';
     }
-    const output = document.querySelector(`[data-profit-output="${panelIndex}-${rowIndex}"]`);
-    if (output) output.textContent = panelProfitLabel(row);
+    refreshProfitRowOutputs(panelIndex, rowIndex);
     persist();
     return;
   }
