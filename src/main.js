@@ -374,13 +374,11 @@ function parsePanelNumber(value) {
 }
 
 function panelProfit(row) {
-  const dollar = String(row.dollar ?? '').trim();
-  const value = dollar ? parsePanelNumber(dollar) : parsePanelNumber(row.real);
+  if (!String(row.real ?? '').trim()) return null;
+  const value = parsePanelNumber(row.real);
   if (value === null) return null;
-  const grossInReal = dollar ? (data.usdBrlRate ? value * data.usdBrlRate : null) : value;
-  if (grossInReal === null) return null;
   const fee = parsePanelNumber(row.fee) ?? 0;
-  return grossInReal * (1 - fee / 100);
+  return value * (1 - fee / 100);
 }
 
 function panelDollarProfit(row) {
@@ -400,7 +398,6 @@ function formatPanelReal(value) {
 }
 
 function panelProfitLabel(row) {
-  if (String(row.dollar ?? '').trim() && !data.usdBrlRate) return 'Cotação indisponível';
   const profit = panelProfit(row);
   return profit === null ? '-' : formatPanelReal(profit);
 }
