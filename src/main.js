@@ -11,6 +11,22 @@ const publicationOptions = [
   { value: 'eldorado', emoji: '🟡', label: 'Publicada na Eldorado' },
   { value: 'both', emoji: '⚪', label: 'Publicada em ambas as plataformas' },
 ];
+const itemEmojiOptions = [
+  ['🟡', 'Gold'], ['💎', 'Diamond'], ['🌈', 'Rainbow'], ['🧁', 'Candy'], ['🩸', 'Bloodrot'],
+  ['🌋', 'Lava'], ['🌌', 'Galaxy'], ['☯️', 'Yin Yang'], ['☢️', 'Radioactive'], ['👹', 'Cursed'],
+  ['⚖️', 'Divine'], ['🤖', 'Cyber'], ['👻', 'Phantom'], ['🔮', 'Crystal'], ['🌘', 'Eclipse'],
+  ['🧟', 'Tung'], ['🌑', 'La Vacca'], ['👾', 'Glitch'], ['🌮', 'Taco'], ['🍬', 'Bubblegum'],
+  ['✨', 'Fireworks'], ['🦀', 'Crab'], ['😺', 'Nyan Cat'], ['🔥', 'Flame'], ['💣', 'Bombardiro'],
+  ['💧', 'Rain'], ['🌠', 'Starfall'], ['❄️', 'Winter'], ['🌟', 'Concert'], ['🎂', '10B Visits'],
+  ['🦈', 'Shark'], ['🎩', 'Matteo'], ['💚', 'Brazil'], ['👽', 'UFO'], ['💤', 'Sleepy'],
+  ['🐲', 'Dragon'], ['🍓', 'Strawberry'], ['🕷️', 'Spyder'], ['🚴', 'Paint'], ['🦴', 'Extinct'],
+  ['👒', 'Mexico'], ['🎓', 'Dul Dul Dul'], ['🧹', 'Witch'], ['🛶', 'Indonesia'], ['🦉', 'Meowl'],
+  ['👻', 'RIP'], ['🎃', 'Halloween'], ['🎅', 'Christmas'], ['🦌', 'Gingerbread'], ['🚽', 'Skibidi'],
+  ['🆕', "New Year '26"], ['🐈', ":3 'Mi gatito"], ['🍫', 'Chocolate'], ['🐰', 'Bunny Ears'],
+  ['🥚', 'Egg'], ['🕊️', 'Granny'], ['🎈', 'Balloon'], ['🎂', '1 Year'], ['🍔', 'Burguer'],
+  ['🕶', 'Aura Shades'], ['⚽', 'Ball'], ['🌞', 'Summer'], ['🐂', 'Bull'], ['📃', 'Job Job'],
+  ['🐝', 'Bee'], ['💸', 'Puggies'], ['🐷', 'John pork'],
+].map(([emoji, name]) => ({ emoji, name }));
 const icons = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -102,6 +118,75 @@ function itemAccountEmail(item) {
 function itemAccountNote(item) {
   const account = accountFor(item);
   return item.accountNote ?? account?.note ?? '';
+}
+
+function itemAccountRebirth(item) {
+  const account = accountFor(item);
+  const rebirth = Number(item.categoryRebirth ?? account?.categoryRebirth);
+  return Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : '';
+}
+
+function normalizedSearch(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+}
+
+function parseItemEmojis(value = '') {
+  let remaining = String(value);
+  const options = [...new Map(itemEmojiOptions.map((option) => [option.emoji, option])).values()]
+    .sort((left, right) => right.emoji.length - left.emoji.length);
+  const selected = [];
+  while (true) {
+    remaining = remaining.replace(/^\s+/, '');
+    if (!remaining) break;
+    const next = options.find((option) => remaining.startsWith(option.emoji));
+    if (next) {
+      selected.push(next.emoji);
+      remaining = remaining.slice(next.emoji.length);
+    } else {
+      const character = Array.from(remaining)[0];
+      if (selected.length && !itemEmojiOptions.some((option) => option.emoji === selected[selected.length - 1])) {
+        selected[selected.length - 1] += character;
+      } else {
+        selected.push(character);
+      }
+      remaining = remaining.slice(character.length);
+    }
+  }
+  return selected;
+}
+
+function renderEmojiPicker(selected) {
+  const knownOptions = [...new Map(itemEmojiOptions.map((option) => [option.emoji, option])).values()];
+  const chips = selected.map((emoji, index) => {
+    const option = knownOptions.find((entry) => entry.emoji === emoji);
+    return `<span class="emoji-chip" title="${escapeHtml(option?.name ?? 'Emoji personalizado')}"><span>${escapeHtml(emoji)}</span><button type="button" data-remove-emoji="${index}" aria-label="Remover ${escapeHtml(option?.name ?? 'emoji')}">×</button></span>`;
+  }).join('');
+  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Digite Summer, Gold..." aria-label="Pesquisar emojis"><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(' '))}"></div>`;
+}
+
+function updateEmojiPicker(picker, selected, query = '') {
+  const selectedKnown = new Set(selected.map((emoji) => itemEmojiOptions.find((option) => option.emoji === emoji)?.name).filter(Boolean));
+  const normalizedQuery = normalizedSearch(query);
+  const matches = itemEmojiOptions.filter((option) => {
+    const normalizedName = normalizedSearch(option.name);
+    return normalizedName.includes(normalizedQuery) && !selectedKnown.has(option.name);
+  }).slice(0, 8);
+  const suggestions = picker.querySelector('.emoji-suggestions');
+  suggestions.innerHTML = matches.map((option) => `<button type="button" class="emoji-suggestion" role="option" data-select-emoji="${escapeHtml(option.emoji)}"><span>${escapeHtml(option.emoji)}</span><strong>${escapeHtml(option.name)}</strong></button>`).join('');
+  suggestions.hidden = !matches.length || !normalizedQuery;
+}
+
+function updateEmojiSelection(picker, selected) {
+  const selectedContainer = picker.querySelector('.emoji-selected');
+  const hiddenInput = picker.querySelector('input[name="emojis"]');
+  const searchInput = picker.querySelector('#emoji-search');
+  const freshPicker = document.createElement('div');
+  freshPicker.innerHTML = renderEmojiPicker(selected);
+  selectedContainer.replaceWith(freshPicker.querySelector('.emoji-selected'));
+  hiddenInput.value = selected.join(' ');
+  searchInput.value = '';
+  updateEmojiPicker(picker, selected);
+  searchInput.focus();
 }
 
 function itemLabel(item) {
@@ -234,7 +319,9 @@ function renderItemAccountGroup(key, group) {
   const email = group.email ? `<div class="item-account-meta"><span>E-mail</span><strong>${escapeHtml(group.email)}</strong></div>` : '';
   const note = group.note ? `<div class="item-account-meta"><span>Observa&ccedil;&atilde;o</span><strong>${escapeHtml(group.note)}</strong></div>` : '';
   const rows = expanded ? `<ul class="item-account-items">${group.items.map(renderItemRow).join('')}</ul>` : '';
-  return `<article class="item-account-card"><header class="item-account-header"><div class="item-account-identity"><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3></div><div class="item-account-details"><div class="item-account-password"><span>Senha</span><strong>${passwordVisible ? escapeHtml(group.password || 'N\u00e3o informada') : '&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;'}</strong><button type="button" class="password-toggle" data-reveal-item-password="${escapeHtml(key)}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${email}${note}</div><div class="item-account-controls"><button type="button" class="secondary-button item-add-button" data-add-item-account="${escapeHtml(key)}">${icon('plus')} Adicionar item</button><button type="button" class="secondary-button item-expand-button" data-toggle-item-account="${escapeHtml(key)}" aria-expanded="${expanded}">${expanded ? 'Recolher' : 'Expandir'} ${icon('chevron')}</button></div></header>${rows}</article>`;
+  const rebirth = rebirthOptions.find((option) => option.value === Number(group.categoryRebirth));
+  const rebirthLabel = rebirth?.label ?? 'Rebirth n\u00e3o informado';
+  return `<article class="item-account-card"><div class="item-account-rebirth">${escapeHtml(rebirthLabel)}</div><header class="item-account-header"><div class="item-account-identity"><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3></div><div class="item-account-details"><div class="item-account-password"><span>Senha</span><strong>${passwordVisible ? escapeHtml(group.password || 'N&atilde;o informada') : '&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;'}</strong><button type="button" class="password-toggle" data-reveal-item-password="${escapeHtml(key)}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${email}${note}</div><div class="item-account-controls"><button type="button" class="secondary-button item-add-button" data-add-item-account="${escapeHtml(key)}">${icon('plus')} Adicionar item</button><button type="button" class="secondary-button item-expand-button" data-toggle-item-account="${escapeHtml(key)}" aria-expanded="${expanded}">${expanded ? 'Recolher' : 'Expandir'} ${icon('chevron')}</button></div></header>${rows}</article>`;
 }
 
 function renderItems() {
@@ -244,8 +331,9 @@ function renderItems() {
   for (const item of items) {
     const nick = itemAccountNick(item);
     const password = itemAccountPassword(item);
-    const key = JSON.stringify([nick.trim().toLocaleLowerCase('pt-BR'), password]);
-    if (!groups.has(key)) groups.set(key, { nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), items: [] });
+    const categoryRebirth = itemAccountRebirth(item);
+    const key = JSON.stringify([nick.trim().toLocaleLowerCase('pt-BR'), password, categoryRebirth]);
+    if (!groups.has(key)) groups.set(key, { nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth, items: [] });
     const group = groups.get(key);
     group.email ||= itemAccountEmail(item);
     group.note ||= itemAccountNote(item);
@@ -279,11 +367,13 @@ function renderModal() {
     password: itemAccountPassword(editing),
     email: itemAccountEmail(editing),
     note: itemAccountNote(editing),
+    categoryRebirth: itemAccountRebirth(editing),
   } : modal.account ?? {}) : {};
+  const selectedEmojis = !isAccount && editing ? parseItemEmojis(editing.emojis) : [];
   const title = editing ? `Editar ${isAccount ? 'conta' : 'item'}` : `Nova ${isAccount ? 'conta' : 'item'}`;
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}">
-      ${isAccount ? `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${editing ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(editing?.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<span class="password-input-wrap"><input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleat&oacute;rios</button><label>E-mail (opcional)<input name="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Anota&ccedil;&otilde;es sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>` : `<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis<input name="emojis" maxlength="40" placeholder="Ex.: emojis do item" value="${escapeHtml(editing?.emojis ?? '')}"></label></div>`}
+      ${isAccount ? `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${editing ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(editing?.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<span class="password-input-wrap"><input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleat&oacute;rios</button><label>E-mail (opcional)<input name="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Anota&ccedil;&otilde;es sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>` : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis${renderEmojiPicker(selectedEmojis)}</label></div>`}
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alteracoes' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
@@ -356,6 +446,7 @@ function saveForm(form) {
       ...previous,
       id: id || makeId(),
       name: values.name.trim(),
+      categoryRebirth: Number(values.categoryRebirth),
       value: (values.value ?? '').trim(),
       emojis: (values.emojis ?? '').trim(),
       accountNick: values.accountNick.trim(),
@@ -515,6 +606,20 @@ document.querySelector('#app').addEventListener('click', (event) => {
   if (target.dataset.action === 'add-account') return openModal('account');
   if (target.dataset.action === 'add-item') return openModal('item');
   if (target.dataset.action === 'import') return document.querySelector('#file-input').click();
+  if (target.dataset.selectEmoji) {
+    const picker = target.closest('.emoji-picker');
+    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
+    if (!selected.includes(target.dataset.selectEmoji)) selected.push(target.dataset.selectEmoji);
+    updateEmojiSelection(picker, selected);
+    return;
+  }
+  if (target.dataset.removeEmoji !== undefined) {
+    const picker = target.closest('.emoji-picker');
+    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
+    selected.splice(Number(target.dataset.removeEmoji), 1);
+    updateEmojiSelection(picker, selected);
+    return;
+  }
   if (target.dataset.addItemAccount) {
     const account = itemAccountGroups.get(target.dataset.addItemAccount);
     if (!account) {
@@ -617,6 +722,12 @@ document.querySelector('#app').addEventListener('submit', (event) => {
 });
 
 document.querySelector('#app').addEventListener('input', (event) => {
+  if (event.target.id === 'emoji-search') {
+    const picker = event.target.closest('.emoji-picker');
+    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
+    updateEmojiPicker(picker, selected, event.target.value);
+    return;
+  }
   if (event.target.id !== 'global-search') return;
   const start = event.target.selectionStart;
   searchTerm = event.target.value;
@@ -629,7 +740,7 @@ document.querySelector('#app').addEventListener('input', (event) => {
 });
 
 document.querySelector('#app').addEventListener('change', (event) => {
-  if (event.target.name === 'categoryRebirth') {
+  if (event.target.name === 'categoryRebirth' && event.target.form.dataset.kind === 'account') {
     const fields = event.target.form.querySelector('[data-account-fields]');
     fields.hidden = !event.target.value;
     if (event.target.value) fields.querySelector('input[name="nick"]').focus();
@@ -642,6 +753,10 @@ document.querySelector('#app').addEventListener('change', (event) => {
 });
 
 document.querySelector('#app').addEventListener('keydown', (event) => {
+  if (event.target.id === 'emoji-search' && event.key === 'Enter') {
+    event.preventDefault();
+    event.target.closest('.emoji-picker').querySelector('.emoji-suggestions [data-select-emoji]')?.click();
+  }
   if (event.key === 'Escape' && modal) {
     modal = null;
     render();
