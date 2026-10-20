@@ -324,7 +324,9 @@ function renderAccounts() {
 }
 
 function renderItemRow(item) {
-  return `<li><span class="item-account-label">${itemLabel(item)}</span><span class="item-row-actions"><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`;
+  const publicationStatus = publicationOptions.find((option) => option.value === item.publicationStatus)?.value ?? '';
+  const publicationButtons = publicationOptions.map((option) => `<button type="button" class="publication-dot-button publication-dot-${option.value} ${publicationStatus === option.value ? 'selected' : ''}" data-item-publication-status="${option.value}" data-item-id="${item.id}" aria-label="${option.label}" aria-pressed="${publicationStatus === option.value}" title="${option.label}"></button>`).join('');
+  return `<li class="item-publication-${publicationStatus || 'none'}"><span class="item-account-label">${itemLabel(item)}</span><span class="item-publication-buttons" aria-label="Status de publicação">${publicationButtons}</span><span class="item-row-actions"><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`;
 }
 
 function renderItemAccountGroup(key, group) {
@@ -697,6 +699,21 @@ document.querySelector('#app').addEventListener('click', (event) => {
     const key = target.dataset.toggleItemPassword;
     if (revealedPasswords.has(key)) revealedPasswords.delete(key);
     else revealedPasswords.add(key);
+    render();
+    return;
+  }
+  if (target.dataset.itemPublicationStatus && target.dataset.itemId) {
+    const item = data.items.find((record) => record.id === target.dataset.itemId);
+    if (!item) return;
+    const option = publicationOptions.find((entry) => entry.value === target.dataset.itemPublicationStatus);
+    if (!option) return;
+    item.publicationStatus = item.publicationStatus === option.value ? '' : option.value;
+    addHistory(
+      item.publicationStatus ? `Status de publicação atualizado: ${item.name}` : `Status de publicação removido: ${item.name}`,
+      item.publicationStatus ? option.label : 'Sem plataforma marcada',
+      'listed',
+    );
+    persist();
     render();
     return;
   }
