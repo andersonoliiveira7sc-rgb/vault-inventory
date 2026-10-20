@@ -54,3 +54,6 @@ a{color:inherit;text-decoration:none}
 .custom-category-card{min-width:0;position:relative;border:0;background:transparent}.custom-category-open{width:100%;height:100%;padding-right:37px}.custom-category-delete{position:absolute;top:7px;right:7px;z-index:1;margin:0;background:#111923cc}.custom-category-delete:hover{transform:none}
 /* Lighter standard Rebirth cards */
 .rebirth-option-card{background:linear-gradient(145deg,#192633,#15212c)}.rebirth-option-card:hover{background:#1b2b3b}
+
+/* Cards without a selected publication color stay neutral */
+.publication-none:before{background:transparent!important;opacity:0!important}
