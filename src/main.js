@@ -233,6 +233,15 @@ function itemStatus(item) {
   return item.quantity <= item.minStock ? 'restock' : item.status;
 }
 
+function itemSortValue(item) {
+  const value = String(item.value ?? '').trim() || String(item.name ?? '').match(/\[\s*([\d.,]+\s*[kmbt]?)\s*\]/i)?.[1] || '';
+  const match = value.match(/([\d.,]+)\s*([kmbt])?/i);
+  if (!match) return 0;
+  const amount = Number(match[1].replace(',', '.'));
+  const multiplier = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[match[2]?.toLowerCase()] ?? 1;
+  return Number.isFinite(amount) ? amount * multiplier : 0;
+}
+
 function statusBadge(item) {
   const status = itemStatus(item);
   const labels = { listed: 'Anunciado', unlisted: 'Não anunciado', restock: 'Repor estoque' };
@@ -365,7 +374,7 @@ function renderItemAccountGroup(key, group) {
   const spaces = remainingSpaces === null ? '' : `<div class="item-account-meta item-account-space"><span>Espa&ccedil;o</span><strong>${remainingSpaces}</strong></div>`;
   const email = group.email ? `<div class="item-account-meta"><span>E-mail</span><strong>${escapeHtml(group.email)}</strong></div>` : '';
   const note = `${group.note ? `<div class="item-account-meta"><span>Observa&ccedil;&atilde;o</span><strong>${escapeHtml(group.note)}</strong></div>` : ''}${spaces}`;
-  const rows = expanded ? `<ul class="item-account-items">${group.items.map(renderItemRow).join('')}</ul>` : '';
+  const rows = expanded ? `<ul class="item-account-items">${[...group.items].sort((left, right) => itemSortValue(right) - itemSortValue(left) || left.name.localeCompare(right.name, 'pt-BR')).map(renderItemRow).join('')}</ul>` : '';
   const rebirth = rebirthOptions.find((option) => option.value === Number(group.categoryRebirth));
   const rebirthLabel = group.customCategory || rebirth?.label || 'Rebirth n\u00e3o informado';
   return `<article class="item-account-card"><div class="item-account-rebirth">${escapeHtml(rebirthLabel)}</div><header class="item-account-header"><div class="item-account-identity"><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3></div><div class="item-account-details"><div class="item-account-password"><span>Senha</span><strong>${passwordVisible ? escapeHtml(group.password || 'N&atilde;o informada') : '&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;'}</strong><button type="button" class="password-toggle" data-reveal-item-password="${escapeHtml(key)}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${email}${note}</div><div class="item-account-controls"><button type="button" class="secondary-button item-add-button" data-add-item-account="${escapeHtml(key)}">${icon('plus')} Adicionar item</button><button type="button" class="secondary-button item-expand-button" data-toggle-item-account="${escapeHtml(key)}" aria-expanded="${expanded}">${expanded ? 'Recolher' : 'Expandir'} ${icon('chevron')}</button></div></header>${rows}</article>`;
@@ -391,7 +400,7 @@ function renderItems() {
     group.note ||= itemAccountNote(item);
     group.items.push(item);
   }
-  const accountCards = [...groups.entries()].map(([key, group]) => renderItemAccountGroup(key, group)).join('');
+  const accountCards = [...groups.entries()].sort(([, left], [, right]) => Math.max(...right.items.map(itemSortValue)) - Math.max(...left.items.map(itemSortValue))).map(([key, group]) => renderItemAccountGroup(key, group)).join('');
   const emptyState = `<div class="empty-state">${icon('box')}<strong>${searchTerm ? 'Nenhum item encontrado' : 'Nenhum item cadastrado'}</strong><span>${searchTerm ? 'Tente outro termo ou limpe a pesquisa.' : 'Adicione um item sem precisar cadastrar a conta na aba Contas.'}</span>${!searchTerm ? `<button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button>` : ''}</div>`;
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEUS ITENS</div><h1>Itens por conta</h1><p>Cadastre cada item junto do nick e da senha da conta correspondente.</p></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
     <section class="panel full-table-panel"><div class="panel-heading"><div><h2>Itens cadastrados</h2><p>${items.length} item(ns) em ${groups.size} conta(s)</p></div><button class="secondary-button" data-action="import">${icon('upload')} Importar planilha</button></div>
