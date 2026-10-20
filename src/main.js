@@ -126,6 +126,19 @@ function itemAccountRebirth(item) {
   return Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : '';
 }
 
+function itemAccountGroupKey(item) {
+  return JSON.stringify([
+    itemAccountNick(item).trim().toLocaleLowerCase('pt-BR'),
+    itemAccountPassword(item),
+    itemAccountRebirth(item),
+  ]);
+}
+
+function itemSpaceCapacity(rebirth) {
+  const value = Number(rebirth);
+  return Number.isInteger(value) && value >= 10 && value <= 19 ? value + 9 : 0;
+}
+
 function normalizedSearch(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
 }
@@ -161,7 +174,7 @@ function renderEmojiPicker(selected) {
     const option = knownOptions.find((entry) => entry.emoji === emoji);
     return `<span class="emoji-chip" title="${escapeHtml(option?.name ?? 'Emoji personalizado')}"><span>${escapeHtml(emoji)}</span><button type="button" data-remove-emoji="${index}" aria-label="Remover ${escapeHtml(option?.name ?? 'emoji')}">×</button></span>`;
   }).join('');
-  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Digite Summer, Gold..." aria-label="Pesquisar emojis"><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(' '))}"></div>`;
+  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Digite Summer, Gold..." aria-label="Pesquisar emojis"><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(''))}"></div>`;
 }
 
 function updateEmojiPicker(picker, selected, query = '') {
@@ -183,7 +196,7 @@ function updateEmojiSelection(picker, selected) {
   const freshPicker = document.createElement('div');
   freshPicker.innerHTML = renderEmojiPicker(selected);
   selectedContainer.replaceWith(freshPicker.querySelector('.emoji-selected'));
-  hiddenInput.value = selected.join(' ');
+  hiddenInput.value = selected.join('');
   searchInput.value = '';
   updateEmojiPicker(picker, selected);
   searchInput.focus();
@@ -191,7 +204,8 @@ function updateEmojiSelection(picker, selected) {
 
 function itemLabel(item) {
   const value = item.value ? ` [${escapeHtml(item.value)}]` : '';
-  const emojis = item.emojis ? ` - ${escapeHtml(item.emojis)}` : '';
+  const compactEmojis = parseItemEmojis(item.emojis).join('');
+  const emojis = compactEmojis ? ` - ${escapeHtml(compactEmojis)}` : '';
   return `${escapeHtml(item.name)}${value}${emojis}`;
 }
 
@@ -316,8 +330,11 @@ function renderItemRow(item) {
 function renderItemAccountGroup(key, group) {
   const expanded = expandedItemAccounts.has(key);
   const passwordVisible = revealedPasswords.has(key);
+  const spaceCapacity = itemSpaceCapacity(group.categoryRebirth);
+  const remainingSpaces = spaceCapacity ? Math.max(0, spaceCapacity - group.usedSpaces) : null;
+  const spaces = remainingSpaces === null ? '' : `<div class="item-account-meta item-account-space"><span>Espa&ccedil;o</span><strong>${remainingSpaces}</strong></div>`;
   const email = group.email ? `<div class="item-account-meta"><span>E-mail</span><strong>${escapeHtml(group.email)}</strong></div>` : '';
-  const note = group.note ? `<div class="item-account-meta"><span>Observa&ccedil;&atilde;o</span><strong>${escapeHtml(group.note)}</strong></div>` : '';
+  const note = `${group.note ? `<div class="item-account-meta"><span>Observa&ccedil;&atilde;o</span><strong>${escapeHtml(group.note)}</strong></div>` : ''}${spaces}`;
   const rows = expanded ? `<ul class="item-account-items">${group.items.map(renderItemRow).join('')}</ul>` : '';
   const rebirth = rebirthOptions.find((option) => option.value === Number(group.categoryRebirth));
   const rebirthLabel = rebirth?.label ?? 'Rebirth n\u00e3o informado';
@@ -327,13 +344,18 @@ function renderItemAccountGroup(key, group) {
 function renderItems() {
   const items = filteredItems();
   const groups = new Map();
+  const itemCountsByAccount = new Map();
   itemAccountGroups = groups;
+  for (const item of data.items) {
+    const key = itemAccountGroupKey(item);
+    itemCountsByAccount.set(key, (itemCountsByAccount.get(key) ?? 0) + 1);
+  }
   for (const item of items) {
     const nick = itemAccountNick(item);
     const password = itemAccountPassword(item);
     const categoryRebirth = itemAccountRebirth(item);
-    const key = JSON.stringify([nick.trim().toLocaleLowerCase('pt-BR'), password, categoryRebirth]);
-    if (!groups.has(key)) groups.set(key, { nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth, items: [] });
+    const key = itemAccountGroupKey(item);
+    if (!groups.has(key)) groups.set(key, { nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth, usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
     const group = groups.get(key);
     group.email ||= itemAccountEmail(item);
     group.note ||= itemAccountNote(item);
@@ -448,7 +470,7 @@ function saveForm(form) {
       name: values.name.trim(),
       categoryRebirth: Number(values.categoryRebirth),
       value: (values.value ?? '').trim(),
-      emojis: (values.emojis ?? '').trim(),
+      emojis: parseItemEmojis(values.emojis ?? '').join(''),
       accountNick: values.accountNick.trim(),
       accountPassword: values.accountPassword,
       accountEmail: (values.accountEmail ?? '').trim(),
