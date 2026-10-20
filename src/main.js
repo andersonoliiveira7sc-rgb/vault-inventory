@@ -332,8 +332,8 @@ function renderDashboard() {
   const coloredStockItems = dashboardStockItems();
   const totalUnits = coloredStockItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
   const restock = data.items.filter((item) => itemStatus(item) === 'restock').length;
-  const eldoradoProfit = panelRealProfitTotal(0);
-  const ggmaxProfit = panelRealProfitTotal(1);
+  const eldoradoProfit = panelProfitSummary(0);
+  const ggmaxProfit = panelProfitSummary(1);
   const visible = filteredItems().slice(0, 5);
   const rebirthAccounts = data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && rebirthOptions.some((option) => Number(account.categoryRebirth) === option.value));
   const rebirthCounts = rebirthOptions.map((option) => ({ rebirth: option.value, count: rebirthAccounts.filter((account) => Number(account.categoryRebirth) === option.value).length }));
@@ -343,8 +343,8 @@ function renderDashboard() {
     <section class="stats-grid">
       <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${rebirthAccounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon green">${icon('box')}</span><span class="stat-caption">ITENS EM ESTOQUE</span></div><div class="stat-value">${totalUnits}<span class="stat-unit"> unidades</span></div><div class="stat-foot">${coloredStockItems.length} tipos de itens cadastrados</div></article>
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">LUCRO ELDORADO | PAINEL 1</span></div><div class="stat-value"><output data-dashboard-profit-total="0">${panelTotalLabel(eldoradoProfit)}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">LUCRO GGMAX | PAINEL 2</span></div><div class="stat-value"><output data-dashboard-profit-total="1">${panelTotalLabel(ggmaxProfit)}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">LUCRO ELDORADO | PAINEL 1</span></div><div class="stat-value"><output data-dashboard-profit-total="0">${eldoradoProfit}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">LUCRO GGMAX | PAINEL 2</span></div><div class="stat-value"><output data-dashboard-profit-total="1">${ggmaxProfit}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
     </section>
     <section class="dashboard-grid">
       <article class="panel inventory-panel"><div class="panel-heading"><div><h2>${searchTerm ? 'Resultados da pesquisa' : 'Itens recentes'}</h2><p>${searchTerm ? `${filteredItems().length} resultado(s) encontrados` : 'Visão rápida do seu inventário'}</p></div><button class="text-button" data-page="items">Ver todos ${icon('arrow')}</button></div>${renderTable(visible, true)}</article>
@@ -407,21 +407,38 @@ function panelUnitCount(row) {
   return data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && Number(account.categoryRebirth) === Number(row.rebirth)).length;
 }
 
-function panelRealProfitTotal(panelIndex) {
+function panelProfitTotals(panelIndex) {
   const panel = data.profitPanels[panelIndex];
-  if (!panel) return 0;
-  return panel.rows.reduce((total, row) => {
-    const realProfit = panelProfit(row);
+  const totals = { dollar: 0, real: 0, hasDollar: false, hasReal: false };
+  if (!panel) return totals;
+  panel.rows.forEach((row) => {
+    const units = panelUnitCount(row);
     const dollarProfit = panelDollarProfit(row);
-    const estimatedRealProfit = realProfit ?? (dollarProfit !== null && data.usdBrlRate ? dollarProfit * data.usdBrlRate : 0);
-    return total + estimatedRealProfit * panelUnitCount(row);
-  }, 0);
+    const realProfit = panelProfit(row);
+    if (dollarProfit !== null) {
+      totals.dollar += dollarProfit * units;
+      totals.hasDollar = true;
+    }
+    if (realProfit !== null) {
+      totals.real += realProfit * units;
+      totals.hasReal = true;
+    }
+  });
+  return totals;
+}
+
+function panelProfitSummary(panelIndex) {
+  const totals = panelProfitTotals(panelIndex);
+  const values = [];
+  if (totals.hasDollar) values.push(totals.dollar.toLocaleString('pt-BR', { style: 'currency', currency: 'USD' }));
+  if (totals.hasReal) values.push(panelTotalLabel(totals.real));
+  return values.length ? values.join(' · ') : '-';
 }
 
 function refreshDashboardProfitTotals() {
   [0, 1].forEach((panelIndex) => {
     const output = document.querySelector(`[data-dashboard-profit-total="${panelIndex}"]`);
-    if (output) output.textContent = panelTotalLabel(panelRealProfitTotal(panelIndex));
+    if (output) output.textContent = panelProfitSummary(panelIndex);
   });
 }
 
