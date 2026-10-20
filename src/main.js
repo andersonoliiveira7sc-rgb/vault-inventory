@@ -2,6 +2,10 @@ import readXlsxFile from 'read-excel-file/browser';
 import './style.css';
 
 const STORAGE_KEY = 'vault-inventory-v1';
+const rebirthOptions = Array.from({ length: 10 }, (_, index) => {
+  const rebirth = index + 10;
+  return { value: rebirth, label: `✅ CONTA REBIRTH/RENASCIMENTO ${rebirth} [SEM SKINS]` };
+});
 const icons = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -24,37 +28,32 @@ const icon = (name, className = '') => `<svg class="icon ${className}" viewBox="
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const sampleData = {
-  accounts: [
-    { id: 'acc-1', name: 'Dragão Azul', game: 'King Legacy', rebirth: 12, note: 'Conta principal' },
-    { id: 'acc-2', name: 'Shadow Hunter', game: 'Blox Fruits', rebirth: 8, note: '' },
-    { id: 'acc-3', name: 'Neon Samurai', game: 'King Legacy', rebirth: 5, note: '' },
-    { id: 'acc-4', name: 'Pixel Warrior', game: 'Anime Adventures', rebirth: 3, note: 'Itens para troca' },
-  ],
-  items: [
-    { id: 'item-1', name: 'Dragon Fruit', category: 'Fruta', rarity: 'Lendário', accountId: 'acc-1', quantity: 3, minStock: 1, status: 'listed' },
-    { id: 'item-2', name: 'Katana Sombria', category: 'Arma', rarity: 'Épico', accountId: 'acc-1', quantity: 1, minStock: 2, status: 'unlisted' },
-    { id: 'item-3', name: 'Phoenix Fruit', category: 'Fruta', rarity: 'Raro', accountId: 'acc-2', quantity: 5, minStock: 2, status: 'listed' },
-    { id: 'item-4', name: 'Aura Celestial', category: 'Acessório', rarity: 'Lendário', accountId: 'acc-2', quantity: 2, minStock: 1, status: 'unlisted' },
-    { id: 'item-5', name: 'Espada Lunar', category: 'Arma', rarity: 'Mítico', accountId: 'acc-3', quantity: 1, minStock: 1, status: 'listed' },
-    { id: 'item-6', name: 'Gema de Energia', category: 'Material', rarity: 'Comum', accountId: 'acc-4', quantity: 8, minStock: 3, status: 'listed' },
-    { id: 'item-7', name: 'Capa do Vazio', category: 'Acessório', rarity: 'Épico', accountId: 'acc-3', quantity: 1, minStock: 2, status: 'unlisted' },
-  ],
-  history: [
-    { id: 'h1', text: 'Dragon Fruit foi anunciado', detail: 'Dragão Azul · King Legacy', time: Date.now() - 1000 * 60 * 18, type: 'listed' },
-    { id: 'h2', text: 'Estoque atualizado: Gema de Energia', detail: 'Pixel Warrior · 8 unidades', time: Date.now() - 1000 * 60 * 60 * 2, type: 'stock' },
-    { id: 'h3', text: 'Nova conta cadastrada', detail: 'Neon Samurai · King Legacy', time: Date.now() - 1000 * 60 * 60 * 5, type: 'account' },
-    { id: 'h4', text: 'Katana Sombria precisa de reposição', detail: 'Dragão Azul · estoque abaixo do mínimo', time: Date.now() - 1000 * 60 * 60 * 24, type: 'warning' },
-  ],
+  accounts: [],
+  items: [],
+  history: [],
 };
 
 function loadData() {
   const stored = localStorage.getItem(STORAGE_KEY);
-  if (!stored) return structuredClone(sampleData);
   try {
-    const parsed = JSON.parse(stored);
+    const parsed = stored ? JSON.parse(stored) : structuredClone(sampleData);
     if (!Array.isArray(parsed.accounts) || !Array.isArray(parsed.items) || !Array.isArray(parsed.history)) {
       throw new Error('O formato salvo não é válido.');
     }
+    parsed.accounts = parsed.accounts.map((account) => {
+      const rebirth = Number(account.categoryRebirth ?? account.rebirth);
+      const nick = account.nick ?? account.name ?? '';
+      return {
+        ...account,
+        name: nick,
+        nick,
+        email: account.email ?? '',
+        password: account.password ?? '',
+        categoryRebirth: Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : null,
+        rebirth: Number.isFinite(rebirth) ? rebirth : 0,
+        note: account.note ?? '',
+      };
+    });
     return parsed;
   } catch (error) {
     console.error('Não foi possível carregar os dados salvos.', error);
@@ -67,6 +66,8 @@ let page = 'dashboard';
 let searchTerm = '';
 let modal = null;
 let toastTimer;
+let selectedRebirth = null;
+const revealedPasswords = new Set();
 
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -74,6 +75,11 @@ function persist() {
 
 function accountFor(item) {
   return data.accounts.find((account) => account.id === item.accountId);
+}
+
+function rebirthLabel(account) {
+  const value = account.categoryRebirth ?? account.rebirth;
+  return rebirthOptions.find((option) => option.value === Number(value))?.label ?? `Conta anterior · Rebirth ${value}`;
 }
 
 function itemStatus(item) {
@@ -104,7 +110,7 @@ function filteredItems() {
   if (!query) return data.items;
   return data.items.filter((item) => {
     const account = accountFor(item);
-    return [item.name, item.category, item.rarity, account?.name, account?.game, `rebirth ${account?.rebirth}`]
+    return [item.name, item.category, item.rarity, account?.name, account?.email, account?.game, `rebirth ${account?.categoryRebirth ?? account?.rebirth}`]
       .some((field) => String(field ?? '').toLocaleLowerCase('pt-BR').includes(query));
   });
 }
@@ -115,7 +121,7 @@ function renderTable(items, compact = false) {
     const account = accountFor(item);
     return `<tr>
       <td><div class="item-cell"><span class="item-avatar ${item.category.toLowerCase().replaceAll(' ', '-')}">${icon(item.category === 'Fruta' ? 'spark' : item.category === 'Arma' ? 'game' : 'box')}</span><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.rarity)} · ${escapeHtml(item.category)}</small></span></div></td>
-      <td><span class="account-name">${escapeHtml(account?.name ?? 'Conta removida')}</span><small class="account-sub">${escapeHtml(account?.game ?? '')} · R${account?.rebirth ?? 0}</small></td>
+      <td><span class="account-name">${escapeHtml(account?.name ?? 'Conta removida')}</span><small class="account-sub">${escapeHtml(account ? rebirthLabel(account) : '')}</small></td>
       <td><span class="stock-count ${itemStatus(item) === 'restock' ? 'stock-low' : ''}">${item.quantity} <small>un.</small></span></td>
       <td>${statusBadge(item)}</td>
       <td><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('more')}</button></td>
@@ -128,19 +134,18 @@ function renderDashboard() {
   const totalUnits = data.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
   const restock = data.items.filter((item) => itemStatus(item) === 'restock').length;
   const visible = filteredItems().slice(0, 5);
-  const rebirthCounts = [...new Set(data.accounts.map((account) => Number(account.rebirth)))].sort((a, b) => b - a);
-  const maxCount = Math.max(1, ...rebirthCounts.map((rebirth) => data.accounts.filter((account) => Number(account.rebirth) === rebirth).length));
+  const rebirthCounts = rebirthOptions.map((option) => ({ rebirth: option.value, count: data.accounts.filter((account) => Number(account.categoryRebirth) === option.value).length }));
+  const maxCount = Math.max(1, ...rebirthCounts.map((entry) => entry.count));
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEU INVENTÁRIO, EM UM SÓ LUGAR</div><h1>Visão geral</h1><p>Acompanhe suas contas e mantenha seus itens sempre organizados.</p></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
     <section class="stats-grid">
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${data.accounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> em ${new Set(data.accounts.map((a) => a.game)).size} jogos diferentes</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${data.accounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon green">${icon('box')}</span><span class="stat-caption">ITENS EM ESTOQUE</span></div><div class="stat-value">${totalUnits}<span class="stat-unit"> unidades</span></div><div class="stat-foot">${data.items.length} tipos de itens cadastrados</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">ANUNCIADOS</span></div><div class="stat-value">${listed}<span class="stat-unit"> itens</span></div><div class="stat-foot"><span class="status-dot status-dot-green"></span> disponíveis para negociação</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">PRECISAM DE ATENÇÃO</span></div><div class="stat-value">${restock}<span class="stat-unit"> itens</span></div><div class="stat-foot">${restock ? 'Estoque no mínimo ou abaixo dele' : 'Tudo em dia por aqui'}</div></article>
     </section>
     <section class="dashboard-grid">
       <article class="panel inventory-panel"><div class="panel-heading"><div><h2>${searchTerm ? 'Resultados da pesquisa' : 'Itens recentes'}</h2><p>${searchTerm ? `${filteredItems().length} resultado(s) encontrados` : 'Visão rápida do seu inventário'}</p></div><button class="text-button" data-page="items">Ver todos ${icon('arrow')}</button></div>${renderTable(visible, true)}</article>
-      <article class="panel rebirth-panel"><div class="panel-heading"><div><h2>Contas por Rebirth</h2><p>Distribuição da sua coleção</p></div><span class="heading-icon">${icon('game')}</span></div><div class="rebirth-list">${rebirthCounts.length ? rebirthCounts.slice(0, 5).map((rebirth) => {
-        const count = data.accounts.filter((account) => Number(account.rebirth) === rebirth).length;
+      <article class="panel rebirth-panel"><div class="panel-heading"><div><h2>Contas por Rebirth</h2><p>Distribuição da sua coleção</p></div><span class="heading-icon">${icon('game')}</span></div><div class="rebirth-list">${rebirthCounts.length ? rebirthCounts.slice(0, 5).map(({ rebirth, count }) => {
         return `<div class="rebirth-row"><div class="rebirth-label"><span>Rebirth ${rebirth}</span><strong>${count}</strong></div><div class="progress-track"><span style="width:${Math.max(12, count / maxCount * 100)}%"></span></div></div>`;
       }).join('') : '<div class="empty-inline">Cadastre contas para ver a distribuição.</div>'}</div><button class="secondary-button full-button" data-page="accounts">Gerenciar contas ${icon('arrow')}</button></article>
     </section>
@@ -149,15 +154,28 @@ function renderDashboard() {
 
 function renderAccounts() {
   const query = searchTerm.trim().toLocaleLowerCase('pt-BR');
-  const accounts = data.accounts.filter((account) => [account.name, account.game, `rebirth ${account.rebirth}`].some((value) => value.toLocaleLowerCase('pt-BR').includes(query)));
-  const sorted = [...accounts].sort((a, b) => Number(b.rebirth) - Number(a.rebirth));
+  const matchesQuery = (account) => [account.nick, account.email, account.note, rebirthLabel(account)].some((value) => String(value ?? '').toLocaleLowerCase('pt-BR').includes(query));
+  const accounts = data.accounts.filter(matchesQuery);
+  const groupedAccounts = selectedRebirth === 'legacy'
+    ? accounts.filter((account) => !rebirthOptions.some((option) => option.value === Number(account.categoryRebirth)))
+    : accounts.filter((account) => Number(account.categoryRebirth) === Number(selectedRebirth));
+  const accountTitle = selectedRebirth === 'legacy'
+    ? 'Contas anteriores'
+    : rebirthOptions.find((option) => option.value === Number(selectedRebirth))?.label;
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SUAS CONTAS</div><h1>Contas de jogo</h1><p>Organize seus perfis por jogo e nível de Rebirth.</p></div><button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button></section>
-    <div class="page-toolbar"><span class="result-count">${accounts.length} conta${accounts.length === 1 ? '' : 's'} cadastrada${accounts.length === 1 ? '' : 's'}</span><span class="toolbar-filter">${icon('game')} Ordenadas por Rebirth</span></div>
-    ${sorted.length ? `<section class="account-grid">${sorted.map((account) => {
+    ${selectedRebirth === null ? `<div class="page-toolbar"><span class="result-count">${accounts.length} conta${accounts.length === 1 ? '' : 's'} cadastrada${accounts.length === 1 ? '' : 's'}</span><span class="toolbar-filter">${icon('game')} Selecione uma categoria para ver as contas</span></div>
+    <section class="rebirth-options-grid">${rebirthOptions.map((option) => {
+      const count = accounts.filter((account) => Number(account.categoryRebirth) === option.value).length;
+      return `<button class="rebirth-option-card" data-rebirth-category="${option.value}"><span class="rebirth-option-label">${option.label}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta cadastrada' : 'contas cadastradas'}</small></span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>`;
+    }).join('')}</section>
+    ${accounts.some((account) => !rebirthOptions.some((option) => option.value === Number(account.categoryRebirth))) ? `<button class="rebirth-option-card legacy-option" data-rebirth-legacy><span class="rebirth-option-label">CONTAS ANTERIORES</span><span class="rebirth-option-count">${accounts.filter((account) => !rebirthOptions.some((option) => option.value === Number(account.categoryRebirth))).length}<small> cadastros antigos</small></span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>` : ''}` :
+    `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${groupedAccounts.length} conta${groupedAccounts.length === 1 ? '' : 's'} · ${escapeHtml(accountTitle ?? '')}</span></div>
+    ${groupedAccounts.length ? `<section class="account-grid">${groupedAccounts.map((account) => {
       const items = data.items.filter((item) => item.accountId === account.id);
       const units = items.reduce((sum, item) => sum + Number(item.quantity), 0);
-      return `<article class="account-card"><div class="account-card-top"><span class="account-avatar">${escapeHtml(account.name.slice(0, 1).toUpperCase())}</span><button class="icon-button" data-edit-account="${account.id}" aria-label="Editar conta">${icon('more')}</button></div><h3>${escapeHtml(account.name)}</h3><p class="account-game">${escapeHtml(account.game)}</p><div class="account-meta"><span class="rebirth-pill">R${Number(account.rebirth)} <small>REBIRTH</small></span><span>${items.length} itens · ${units} un.</span></div>${account.note ? `<p class="account-note">${escapeHtml(account.note)}</p>` : ''}<div class="account-card-footer"><span>Inventário</span><span>${items.length} ${items.length === 1 ? 'item' : 'itens'}</span></div><div class="mini-progress"><span style="width:${Math.min(100, Math.max(10, units * 8))}%"></span></div><button class="card-action" data-account-items="${account.id}">Ver itens da conta ${icon('arrow')}</button></article>`;
-    }).join('')}</section>` : `<div class="empty-state large-empty">${icon('users')}<strong>Nenhuma conta encontrada</strong><span>Cadastre uma conta para começar a organizar seus itens.</span><button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button></div>`}`;
+      const passwordVisible = revealedPasswords.has(account.id);
+      return `<article class="account-card"><div class="account-card-top"><span class="account-avatar">${escapeHtml(account.nick.slice(0, 1).toUpperCase())}</span><button class="icon-button" data-edit-account="${account.id}" aria-label="Editar conta">${icon('more')}</button></div><h3>${escapeHtml(account.nick)}</h3><p class="account-game">${escapeHtml(rebirthLabel(account))}</p><div class="credential-list"><div><span>E-mail</span><strong>${escapeHtml(account.email || 'Não informado')}</strong></div><div><span>Senha</span><strong>${passwordVisible ? escapeHtml(account.password || 'Não informada') : '••••••••'}</strong><button class="password-toggle" data-toggle-password="${account.id}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${account.note ? `<div><span>Observação</span><strong>${escapeHtml(account.note)}</strong></div>` : ''}</div><div class="account-meta"><span class="rebirth-pill">R${Number(account.categoryRebirth ?? account.rebirth)} <small>REBIRTH</small></span><span>${items.length} itens · ${units} un.</span></div><button class="card-action" data-account-items="${account.id}">Ver itens da conta ${icon('arrow')}</button></article>`;
+    }).join('')}</section>` : `<div class="empty-state large-empty">${icon('users')}<strong>Nenhum cadastro nesta categoria</strong><span>Adicione uma conta para esta opção de Rebirth.</span><button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button></div>`}`}`;
 }
 
 function renderItems() {
@@ -184,7 +202,7 @@ function renderModal() {
   const accountOptions = data.accounts.map((account) => `<option value="${account.id}" ${editing?.accountId === account.id ? 'selected' : ''}>${escapeHtml(account.name)} · R${account.rebirth}</option>`).join('');
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}">
-      ${isAccount ? `<label>Nome da conta<input name="name" required maxlength="60" placeholder="Ex.: Dragão Azul" value="${escapeHtml(editing?.name ?? '')}"></label><label>Jogo<input name="game" required maxlength="60" placeholder="Ex.: King Legacy" value="${escapeHtml(editing?.game ?? '')}"></label><div class="form-grid"><label>Rebirth<input name="rebirth" type="number" min="0" step="1" required value="${editing?.rebirth ?? 0}"></label><label>Observação <span class="optional">(opcional)</span><input name="note" maxlength="100" placeholder="Anotações sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>` :
+      ${isAccount ? `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${editing ? '' : 'selected'}>Selecione uma opção</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(editing?.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"></label><label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observação <span class="optional">(opcional)</span><input name="note" maxlength="200" placeholder="Anotações sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label><p class="form-hint credential-warning">A senha ficará salva sem criptografia neste navegador. Não reutilize senhas importantes.</p></div>` :
       `<label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: Dragon Fruit" value="${escapeHtml(editing?.name ?? '')}"></label><div class="form-grid"><label>Conta<select name="accountId" required ${data.accounts.length ? '' : 'disabled'}>${accountOptions || '<option value="">Cadastre uma conta primeiro</option>'}</select></label><label>Categoria<select name="category">${['Fruta', 'Arma', 'Acessório', 'Material', 'Outro'].map((category) => `<option ${editing?.category === category ? 'selected' : ''}>${category}</option>`).join('')}</select></label></div><div class="form-grid"><label>Raridade<input name="rarity" maxlength="30" placeholder="Ex.: Lendário" value="${escapeHtml(editing?.rarity ?? 'Comum')}"></label><label>Quantidade<input name="quantity" type="number" min="0" step="1" required value="${editing?.quantity ?? 1}"></label></div><div class="form-grid"><label>Estoque mínimo<input name="minStock" type="number" min="0" step="1" required value="${editing?.minStock ?? 1}"></label><label>Status<select name="status"><option value="listed" ${editing?.status === 'listed' ? 'selected' : ''}>Anunciado</option><option value="unlisted" ${!editing || editing.status === 'unlisted' ? 'selected' : ''}>Não anunciado</option></select></label></div>${!data.accounts.length ? '<p class="form-hint">Cadastre uma conta antes de adicionar itens.</p>' : ''}` }
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alterações' : 'Cadastrar'}</button></div>
     </form></section></div>`;
@@ -214,7 +232,7 @@ function openModal(kind, id = null) {
   }
   modal = { kind, id };
   render();
-  document.querySelector('.modal input')?.focus();
+  document.querySelector(kind === 'account' ? '.modal select[name="categoryRebirth"]' : '.modal input')?.focus();
 }
 
 function deleteRecord(kind, id) {
@@ -242,14 +260,16 @@ function saveForm(form) {
   const isAccount = form.dataset.kind === 'account';
   const id = form.dataset.id;
   if (isAccount) {
-    const record = { id: id || makeId(), name: values.name.trim(), game: values.game.trim(), rebirth: Number(values.rebirth), note: values.note.trim() };
+    const categoryRebirth = Number(values.categoryRebirth);
+    const nick = values.nick.trim();
+    const record = { id: id || makeId(), name: nick, nick, password: values.password, email: values.email.trim(), categoryRebirth, rebirth: categoryRebirth, note: values.note.trim() };
     const index = data.accounts.findIndex((account) => account.id === id);
     if (index >= 0) {
       data.accounts[index] = record;
-      addHistory('Conta atualizada', `${record.name} · ${record.game}`, 'account');
+      addHistory('Conta atualizada', `${record.nick} · Rebirth ${record.categoryRebirth}`, 'account');
     } else {
       data.accounts.push(record);
-      addHistory('Nova conta cadastrada', `${record.name} · ${record.game}`, 'account');
+      addHistory('Nova conta cadastrada', `${record.nick} · Rebirth ${record.categoryRebirth}`, 'account');
     }
   } else {
     const previous = data.items.find((item) => item.id === id);
@@ -350,9 +370,10 @@ async function importSpreadsheet(file) {
         continue;
       }
       const accountName = String(row.conta ?? row.account ?? 'Conta importada').trim() || 'Conta importada';
-      let account = data.accounts.find((record) => normalizeHeader(record.name) === normalizeHeader(accountName));
+      let account = data.accounts.find((record) => normalizeHeader(record.nick ?? record.name) === normalizeHeader(accountName));
       if (!account) {
-        account = { id: makeId(), name: accountName, game: String(row.jogo ?? row.game ?? 'Não informado').trim() || 'Não informado', rebirth: Number(row.rebirth) || 0, note: 'Criada durante importação' };
+        const rebirth = Number(row.rebirth) || 0;
+        account = { id: makeId(), name: accountName, nick: accountName, email: '', password: '', game: String(row.jogo ?? row.game ?? 'Não informado').trim() || 'Não informado', categoryRebirth: Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : null, rebirth, note: 'Criada durante importação' };
         data.accounts.push(account);
       }
       const quantity = Math.max(0, Number(row.quantidade ?? row.quantity ?? row.estoque ?? 1) || 0);
@@ -394,6 +415,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
   }
   if (target.dataset.page) {
     page = target.dataset.page;
+    if (page === 'accounts') selectedRebirth = null;
     render();
     return;
   }
@@ -404,6 +426,27 @@ document.querySelector('#app').addEventListener('click', (event) => {
   if (target.dataset.editItem) return openModal('item', target.dataset.editItem);
   if (target.dataset.deleteAccount) return deleteRecord('account', target.dataset.deleteAccount);
   if (target.dataset.deleteItem) return deleteRecord('item', target.dataset.deleteItem);
+  if (target.hasAttribute('data-rebirth-category')) {
+    selectedRebirth = Number(target.dataset.rebirthCategory);
+    render();
+    return;
+  }
+  if (target.hasAttribute('data-rebirth-legacy')) {
+    selectedRebirth = 'legacy';
+    render();
+    return;
+  }
+  if (target.hasAttribute('data-back-rebirth')) {
+    selectedRebirth = null;
+    render();
+    return;
+  }
+  if (target.dataset.togglePassword) {
+    if (revealedPasswords.has(target.dataset.togglePassword)) revealedPasswords.delete(target.dataset.togglePassword);
+    else revealedPasswords.add(target.dataset.togglePassword);
+    render();
+    return;
+  }
   if (target.dataset.accountItems) {
     page = 'items';
     const account = data.accounts.find((record) => record.id === target.dataset.accountItems);
@@ -423,12 +466,25 @@ document.querySelector('#app').addEventListener('input', (event) => {
   if (event.target.id !== 'global-search') return;
   const start = event.target.selectionStart;
   searchTerm = event.target.value;
-  if (searchTerm.trim()) page = 'items';
+  if (searchTerm.trim() && page !== 'accounts') page = 'items';
   const selection = start;
   render();
   const input = document.querySelector('#global-search');
   input.focus();
   input.setSelectionRange(selection, selection);
+});
+
+document.querySelector('#app').addEventListener('change', (event) => {
+  if (event.target.name === 'categoryRebirth') {
+    const fields = event.target.form.querySelector('[data-account-fields]');
+    fields.hidden = !event.target.value;
+    if (event.target.value) fields.querySelector('input[name="nick"]').focus();
+    return;
+  }
+  if (event.target.id === 'file-input' && event.target.files?.[0]) {
+    importSpreadsheet(event.target.files[0]);
+    event.target.value = '';
+  }
 });
 
 document.querySelector('#app').addEventListener('keydown', (event) => {
@@ -439,13 +495,6 @@ document.querySelector('#app').addEventListener('keydown', (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
     document.querySelector('#global-search')?.focus();
-  }
-});
-
-document.querySelector('#app').addEventListener('change', (event) => {
-  if (event.target.id === 'file-input' && event.target.files?.[0]) {
-    importSpreadsheet(event.target.files[0]);
-    event.target.value = '';
   }
 });
 

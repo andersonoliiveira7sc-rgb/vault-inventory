@@ -22,6 +22,10 @@ Para gerar a versão de produção, execute `npm run build`. Os arquivos prontos
 
 Na aplicação, use **Importar planilha** e selecione um arquivo `.xlsx` ou `.csv`. A primeira aba deve conter uma coluna `Nome` ou `Item`. Colunas reconhecidas: `Conta`, `Jogo`, `Rebirth`, `Categoria`, `Raridade`, `Quantidade`, `Estoque mínimo` e `Status`. Se a conta ainda não existir, ela será criada durante a importação.
 
+## Cadastro de contas
+
+Cadastre cada conta escolhendo um Rebirth de 10 a 19 e informe nick, senha, e-mail e, opcionalmente, uma observação. Na aba **Contas**, cada categoria mostra a quantidade de cadastros; clique nela para consultar os registros.
+
 ## Dados e privacidade
 
-Esta primeira versão não requer servidor ou cadastro: os dados são armazenados no `localStorage` do navegador em uso. Limpar os dados do navegador remove esse inventário.
+Esta primeira versão não requer servidor ou cadastro: os dados são armazenados no `localStorage` do navegador em uso. Limpar os dados do navegador remove esse inventário. As senhas das contas também ficam salvas localmente, sem criptografia; não reutilize senhas importantes e não compartilhe o perfil do navegador.
