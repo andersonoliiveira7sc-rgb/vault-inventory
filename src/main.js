@@ -53,6 +53,12 @@ const sampleData = {
   accountCategories: [],
   items: [],
   history: [],
+  profitPanels: Array.from({ length: 2 }, () => ({
+    title: 'Título editável',
+    rows: Array.from({ length: 10 }, (_, index) => ({ rebirth: index + 10, dollar: '', real: '', fee: '' })),
+  })),
+  usdBrlRate: null,
+  usdBrlTimestamp: '',
 };
 
 function loadData() {
@@ -65,6 +71,18 @@ function loadData() {
     parsed.accountCategories = Array.isArray(parsed.accountCategories)
       ? [...new Set(parsed.accountCategories.filter((category) => typeof category === 'string').map((category) => category.trim()).filter((category) => category && !isRebirthItemsCategory(category)))]
       : [];
+    parsed.profitPanels = Array.from({ length: 2 }, (_, panelIndex) => {
+      const savedPanel = parsed.profitPanels?.[panelIndex] ?? sampleData.profitPanels[panelIndex];
+      return {
+        title: typeof savedPanel.title === 'string' ? savedPanel.title : 'Título editável',
+        rows: Array.from({ length: 10 }, (_, rowIndex) => {
+          const savedRow = savedPanel.rows?.[rowIndex] ?? {};
+          return { rebirth: savedRow.rebirth ?? rowIndex + 10, dollar: String(savedRow.dollar ?? ''), real: String(savedRow.real ?? ''), fee: String(savedRow.fee ?? '') };
+        }),
+      };
+    });
+    parsed.usdBrlRate = Number.isFinite(Number(parsed.usdBrlRate)) && Number(parsed.usdBrlRate) > 0 ? Number(parsed.usdBrlRate) : null;
+    parsed.usdBrlTimestamp = typeof parsed.usdBrlTimestamp === 'string' ? parsed.usdBrlTimestamp : '';
     parsed.accounts = parsed.accounts.map((account) => {
       const rebirth = Number(account.categoryRebirth ?? account.rebirth);
       const nick = account.nick ?? account.name ?? '';
@@ -342,6 +360,77 @@ function renderManagedAccountCard(account, showUnitAdjustments = false) {
   return `<article class="account-card publication-${publicationStatus || 'none'}"><div class="account-card-top">${accountLabel}<div class="account-card-actions"><button class="icon-button" data-edit-account="${account.id}" aria-label="Editar conta">${icon('more')}</button>${showUnitAdjustments ? `<button class="icon-button account-delete-button" data-delete-account="${account.id}" aria-label="Excluir conta" title="Excluir cartão">${icon('trash')}</button>` : ''}</div></div><h3>${escapeHtml(account.nick)}</h3><div class="credential-list"><div><span>Senha</span><strong>${passwordVisible ? escapeHtml(account.password || 'Não informada') : '••••••••'}</strong><button class="password-toggle" data-toggle-password="${account.id}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${account.email ? `<div><span>E-mail</span><strong>${escapeHtml(account.email)}</strong></div>` : ''}${account.note ? `<div><span>Observação</span><strong>${escapeHtml(account.note)}</strong></div>` : ''}</div><div class="account-card-footer"><span>${showUnitAdjustments ? `${units} un.` : `${items.length} itens · ${units} un.`}</span>${showUnitAdjustments ? `<div class="unit-adjust-controls" aria-label="Ajustar unidades"><button type="button" data-adjust-rebirth-units="-1" data-account-id="${account.id}" aria-label="Remover uma unidade">−</button><strong>${units}</strong><button type="button" data-adjust-rebirth-units="1" data-account-id="${account.id}" aria-label="Adicionar uma unidade">+</button></div>` : `<div class="publication-buttons">${publicationOptions.map((option) => `<button type="button" class="publication-button ${publicationStatus === option.value ? 'selected' : ''}" data-publication-status="${option.value}" data-account-id="${account.id}" aria-label="${option.label}" aria-pressed="${publicationStatus === option.value}" title="${option.label}">${option.emoji}</button>`).join('')}</div>`}</div></article>`;
 }
 
+function parsePanelNumber(value) {
+  let normalized = String(value ?? '').replace(/[^\d,.-]/g, '');
+  if (normalized.includes(',') && normalized.includes('.')) {
+    normalized = normalized.lastIndexOf(',') > normalized.lastIndexOf('.')
+      ? normalized.replace(/\./g, '').replace(',', '.')
+      : normalized.replace(/,/g, '');
+  } else {
+    normalized = normalized.replace(',', '.');
+  }
+  const number = Number(normalized);
+  return Number.isFinite(number) ? number : null;
+}
+
+function panelProfit(row) {
+  const dollar = String(row.dollar ?? '').trim();
+  const value = dollar ? parsePanelNumber(dollar) : parsePanelNumber(row.real);
+  if (value === null) return null;
+  const grossInReal = dollar ? (data.usdBrlRate ? value * data.usdBrlRate : null) : value;
+  if (grossInReal === null) return null;
+  const fee = parsePanelNumber(row.fee) ?? 0;
+  return grossInReal * (1 - fee / 100);
+}
+
+function formatPanelReal(value) {
+  return value === null ? '—' : value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function panelProfitLabel(row) {
+  if (String(row.dollar ?? '').trim() && !data.usdBrlRate) return 'Cotação indisponível';
+  return formatPanelReal(panelProfit(row));
+}
+
+function renderProfitPanels() {
+  const rateText = data.usdBrlRate
+    ? `Cotação de venda PTAX: 1 USD = ${formatPanelReal(data.usdBrlRate)}${data.usdBrlTimestamp ? ` · ${escapeHtml(data.usdBrlTimestamp)}` : ''}`
+    : 'Buscando cotação USD/BRL do Banco Central…';
+  return `<section class="profit-panels-grid">${data.profitPanels.map((panel, panelIndex) => `<article class="panel profit-panel"><div class="profit-panel-heading"><input type="text" maxlength="100" aria-label="Título do painel ${panelIndex + 1}" data-profit-title="${panelIndex}" value="${escapeHtml(panel.title)}"><span>PAINEL ${panelIndex + 1}</span></div><p class="profit-rate" data-usd-rate-status>${rateText}</p><div class="profit-table-wrap"><table class="profit-table"><thead><tr><th>Rebirth</th><th>Valor dólar</th><th>Valor real</th><th>Taxa (%)</th><th>Lucro (R$)</th></tr></thead><tbody>${panel.rows.map((row, rowIndex) => `<tr><td><input type="number" min="0" step="1" aria-label="Rebirth da linha ${rowIndex + 1}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="rebirth" value="${escapeHtml(row.rebirth)}"></td><td><label class="profit-money-input"><span>$</span><input type="text" inputmode="decimal" aria-label="Valor em dólar, Rebirth ${escapeHtml(row.rebirth)}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="dollar" value="${escapeHtml(row.dollar)}"></label></td><td><label class="profit-money-input"><span>R$</span><input type="text" inputmode="decimal" aria-label="Valor em reais, Rebirth ${escapeHtml(row.rebirth)}" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="real" value="${escapeHtml(row.real)}"></label></td><td><label class="profit-money-input"><input type="text" inputmode="decimal" aria-label="Taxa em porcentagem, Rebirth ${escapeHtml(row.rebirth)}" placeholder="%" data-profit-panel="${panelIndex}" data-profit-row="${rowIndex}" data-profit-field="fee" value="${escapeHtml(row.fee)}"><span>%</span></label></td><td><output data-profit-output="${panelIndex}-${rowIndex}">${panelProfitLabel(row)}</output></td></tr>`).join('')}</tbody></table></div></article>`).join('')}</section>`;
+}
+
+async function refreshUsdBrlRate() {
+  const status = document.querySelector('[data-usd-rate-status]');
+  try {
+    const now = new Date();
+    for (let daysBack = 0; daysBack < 8; daysBack += 1) {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack);
+      const dateText = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}-${date.getFullYear()}`;
+      const url = `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)?@moeda='USD'&@dataCotacao='${dateText}'&$top=100&$format=json&$select=cotacaoVenda,dataHoraCotacao`;
+      const response = await fetch(url);
+      if (!response.ok) continue;
+      const result = await response.json();
+      const quote = result.value?.at(-1);
+      if (!quote || !Number.isFinite(Number(quote.cotacaoVenda))) continue;
+      data.usdBrlRate = Number(quote.cotacaoVenda);
+      data.usdBrlTimestamp = String(quote.dataHoraCotacao ?? dateText);
+      persist();
+      document.querySelectorAll('[data-usd-rate-status]').forEach((element) => {
+        element.textContent = `Cotação de venda PTAX: 1 USD = ${formatPanelReal(data.usdBrlRate)} · ${data.usdBrlTimestamp}`;
+      });
+      data.profitPanels.forEach((panel, panelIndex) => panel.rows.forEach((row, rowIndex) => {
+        const output = document.querySelector(`[data-profit-output="${panelIndex}-${rowIndex}"]`);
+        if (output) output.textContent = panelProfitLabel(row);
+      }));
+      return;
+    }
+    if (status) status.textContent = data.usdBrlRate ? `Cotação salva: 1 USD = ${formatPanelReal(data.usdBrlRate)} · não foi possível atualizar agora.` : 'Cotação indisponível; os valores em dólar não podem ser calculados no momento.';
+  } catch (error) {
+    console.warn('Não foi possível atualizar a cotação USD/BRL.', error);
+    if (status) status.textContent = data.usdBrlRate ? `Cotação salva: 1 USD = ${formatPanelReal(data.usdBrlRate)} · não foi possível atualizar agora.` : 'Cotação indisponível; os valores em dólar não podem ser calculados no momento.';
+  }
+}
+
 function renderAccounts() {
   const query = searchTerm.trim().toLocaleLowerCase('pt-BR');
   const matchesQuery = (account) => [account.nick, account.email, account.note, account.customCategory, rebirthLabel(account)].some((value) => String(value ?? '').toLocaleLowerCase('pt-BR').includes(query));
@@ -374,7 +463,7 @@ function renderAccounts() {
     <section class="rebirth-options-grid">${rebirthOptions.map((option) => {
       const count = accounts.filter((account) => Number(account.categoryRebirth) === option.value).length;
       return `<button class="rebirth-option-card" data-rebirth-category="${option.value}"><span class="rebirth-option-label">${option.label}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta cadastrada' : 'contas cadastradas'}</small></span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>`;
-    }).join('')}</section>` :
+    }).join('')}</section>${renderProfitPanels()}` :
     `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${groupedAccounts.length} conta${groupedAccounts.length === 1 ? '' : 's'} · ${escapeHtml(accountTitle ?? '')}</span>${groupedAccounts.length ? `<button class="secondary-button" data-action="add-account" ${bulkAccountAction}>${icon('plus')} Nova conta</button>` : ''}</div>
     ${groupedAccounts.length ? `<section class="account-grid">${groupedAccounts.map((account) => {
       const items = data.items.filter((item) => item.accountId === account.id);
@@ -965,6 +1054,30 @@ document.querySelector('#app').addEventListener('submit', (event) => {
 });
 
 document.querySelector('#app').addEventListener('input', (event) => {
+  if (event.target.dataset.profitTitle !== undefined) {
+    data.profitPanels[Number(event.target.dataset.profitTitle)].title = event.target.value;
+    persist();
+    return;
+  }
+  if (event.target.dataset.profitField) {
+    const panelIndex = Number(event.target.dataset.profitPanel);
+    const rowIndex = Number(event.target.dataset.profitRow);
+    const row = data.profitPanels[panelIndex]?.rows[rowIndex];
+    if (!row) return;
+    const field = event.target.dataset.profitField;
+    row[field] = event.target.value;
+    if (event.target.value.trim() && field === 'dollar') {
+      row.real = '';
+      document.querySelector(`[data-profit-panel="${panelIndex}"][data-profit-row="${rowIndex}"][data-profit-field="real"]`).value = '';
+    } else if (event.target.value.trim() && field === 'real') {
+      row.dollar = '';
+      document.querySelector(`[data-profit-panel="${panelIndex}"][data-profit-row="${rowIndex}"][data-profit-field="dollar"]`).value = '';
+    }
+    const output = document.querySelector(`[data-profit-output="${panelIndex}-${rowIndex}"]`);
+    if (output) output.textContent = panelProfitLabel(row);
+    persist();
+    return;
+  }
   if (event.target.id === 'emoji-search') {
     const picker = event.target.closest('.emoji-picker');
     const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
@@ -1025,3 +1138,4 @@ document.querySelector('#app').addEventListener('keydown', (event) => {
 });
 
 render();
+refreshUsdBrlRate();
