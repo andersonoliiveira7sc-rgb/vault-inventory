@@ -402,15 +402,15 @@ function formatPanelReal(value) {
 function panelProfitLabel(row) {
   if (String(row.dollar ?? '').trim() && !data.usdBrlRate) return 'Cotação indisponível';
   const profit = panelProfit(row);
-  return profit === null ? '' : formatPanelReal(profit);
+  return profit === null ? '-' : formatPanelReal(profit);
 }
 
 function panelDollarProfitLabel(row) {
   const value = panelDollarProfit(row);
-  return value === null ? '' : value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  return value === null ? '-' : value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 function panelTotalLabel(value, currency = 'BRL') {
-  return value === null ? '' : value.toLocaleString(currency === 'USD' ? 'en-US' : 'pt-BR', { style: 'currency', currency });
+  return value === null ? '-' : value.toLocaleString(currency === 'USD' ? 'en-US' : 'pt-BR', { style: 'currency', currency });
 }
 function refreshProfitRowOutputs(panelIndex, rowIndex) {
   const row = data.profitPanels[panelIndex]?.rows[rowIndex];
