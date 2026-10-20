@@ -28,7 +28,7 @@ Cadastre cada conta escolhendo um Rebirth de 10 a 19 e informe nick, senha, e-ma
 
 ## Cadastro de itens
 
-O cadastro de itens funciona independentemente da aba **Contas**. Informe o nick e a senha da conta diretamente e, em seguida, o nome do item, seu valor (por exemplo, `520M`) e os emojis. Os itens são agrupados pelo nick e exibidos no formato `NOME DO ITEM [VALOR] - EMOJIS`; a senha permanece oculta até usar o botão **Mostrar**.
+O cadastro de itens funciona independentemente da aba **Contas**. Informe o nick e a senha da conta diretamente, o e-mail e a observação opcionais e, em seguida, o nome do item, seu valor (por exemplo, `520M`) e os emojis. Os itens são agrupados pelo nick: os dados da conta ficam visíveis e o botão **Expandir** revela os itens. Use **Adicionar item** no cartão da conta para cadastrar outro item com os dados da conta já preenchidos. A senha permanece oculta até usar **Mostrar**.
 
 ## Dados e privacidade
 

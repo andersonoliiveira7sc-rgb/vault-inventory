@@ -73,6 +73,8 @@ let modal = null;
 let toastTimer;
 let selectedRebirth = null;
 const revealedPasswords = new Set();
+const expandedItemAccounts = new Set();
+let itemAccountGroups = new Map();
 
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -90,6 +92,16 @@ function itemAccountNick(item) {
 function itemAccountPassword(item) {
   const account = accountFor(item);
   return item.accountPassword ?? account?.password ?? '';
+}
+
+function itemAccountEmail(item) {
+  const account = accountFor(item);
+  return item.accountEmail ?? account?.email ?? '';
+}
+
+function itemAccountNote(item) {
+  const account = accountFor(item);
+  return item.accountNote ?? account?.note ?? '';
 }
 
 function itemLabel(item) {
@@ -146,7 +158,7 @@ function filteredItems() {
   if (!query) return data.items;
   return data.items.filter((item) => {
     const account = accountFor(item);
-    return [item.name, item.value, item.emojis, item.accountNick, account?.name, account?.email, account?.game, `rebirth ${account?.categoryRebirth ?? account?.rebirth}`]
+    return [item.name, item.value, item.emojis, item.accountNick, item.accountEmail, item.accountNote, account?.name, account?.email, account?.game, `rebirth ${account?.categoryRebirth ?? account?.rebirth}`]
       .some((field) => String(field ?? '').toLocaleLowerCase('pt-BR').includes(query));
   });
 }
@@ -212,19 +224,38 @@ function renderAccounts() {
     }).join('')}</section>` : `<div class="empty-state large-empty">${icon('users')}<strong>Nenhum cadastro nesta categoria</strong><span>Adicione uma conta para esta opção de Rebirth.</span><button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button></div>`}`}`;
 }
 
+function renderItemRow(item) {
+  return `<li><span class="item-account-label">${itemLabel(item)}</span><span class="item-row-actions"><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`;
+}
+
+function renderItemAccountGroup(key, group) {
+  const expanded = expandedItemAccounts.has(key);
+  const passwordVisible = revealedPasswords.has(key);
+  const email = group.email ? `<div class="item-account-meta"><span>E-mail</span><strong>${escapeHtml(group.email)}</strong></div>` : '';
+  const note = group.note ? `<div class="item-account-meta"><span>Observa&ccedil;&atilde;o</span><strong>${escapeHtml(group.note)}</strong></div>` : '';
+  const rows = expanded ? `<ul class="item-account-items">${group.items.map(renderItemRow).join('')}</ul>` : '';
+  return `<article class="item-account-card"><header class="item-account-header"><div class="item-account-identity"><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3></div><div class="item-account-details"><div class="item-account-password"><span>Senha</span><strong>${passwordVisible ? escapeHtml(group.password || 'N\u00e3o informada') : '&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;'}</strong><button type="button" class="password-toggle" data-reveal-item-password="${escapeHtml(key)}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${email}${note}</div><div class="item-account-controls"><button type="button" class="secondary-button item-add-button" data-add-item-account="${escapeHtml(key)}">${icon('plus')} Adicionar item</button><button type="button" class="secondary-button item-expand-button" data-toggle-item-account="${escapeHtml(key)}" aria-expanded="${expanded}">${expanded ? 'Recolher' : 'Expandir'} ${icon('chevron')}</button></div></header>${rows}</article>`;
+}
+
 function renderItems() {
   const items = filteredItems();
   const groups = new Map();
+  itemAccountGroups = groups;
   for (const item of items) {
     const nick = itemAccountNick(item);
     const password = itemAccountPassword(item);
     const key = JSON.stringify([nick.trim().toLocaleLowerCase('pt-BR'), password]);
-    if (!groups.has(key)) groups.set(key, { nick, password, items: [] });
-    groups.get(key).items.push(item);
+    if (!groups.has(key)) groups.set(key, { nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), items: [] });
+    const group = groups.get(key);
+    group.email ||= itemAccountEmail(item);
+    group.note ||= itemAccountNote(item);
+    group.items.push(item);
   }
+  const accountCards = [...groups.entries()].map(([key, group]) => renderItemAccountGroup(key, group)).join('');
+  const emptyState = `<div class="empty-state">${icon('box')}<strong>${searchTerm ? 'Nenhum item encontrado' : 'Nenhum item cadastrado'}</strong><span>${searchTerm ? 'Tente outro termo ou limpe a pesquisa.' : 'Adicione um item sem precisar cadastrar a conta na aba Contas.'}</span>${!searchTerm ? `<button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button>` : ''}</div>`;
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEUS ITENS</div><h1>Itens por conta</h1><p>Cadastre cada item junto do nick e da senha da conta correspondente.</p></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
     <section class="panel full-table-panel"><div class="panel-heading"><div><h2>Itens cadastrados</h2><p>${items.length} item(ns) em ${groups.size} conta(s)</p></div><button class="secondary-button" data-action="import">${icon('upload')} Importar planilha</button></div>
-      ${groups.size ? `<div class="item-account-list">${[...groups.entries()].map(([key, group]) => `<article class="item-account-card"><header class="item-account-header"><div><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3></div>${group.password ? `<div class="item-account-password"><span>Senha</span><strong>${revealedPasswords.has(key) ? escapeHtml(group.password) : '••••••••'}</strong><button type="button" class="password-toggle" data-toggle-item-password="${escapeHtml(key)}">${revealedPasswords.has(key) ? 'Ocultar' : 'Mostrar'}</button></div>` : ''}</header><ul class="item-account-items">${group.items.map((item) => `<li><span class="item-account-label">${itemLabel(item)}</span><span class="item-row-actions"><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`).join('')}</ul></article>`).join('')}</div>` : `<div class="empty-state">${icon('box')}<strong>${searchTerm ? 'Nenhum item encontrado' : 'Nenhum item cadastrado'}</strong><span>${searchTerm ? 'Tente outro termo ou limpe a pesquisa.' : 'Adicione um item sem precisar cadastrar a conta na aba Contas.'}</span>${!searchTerm ? `<button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button>` : ''}</div>`}
+      ${groups.size ? `<div class="item-account-list">${accountCards}</div>` : emptyState}
     </section>`;
 }
 
@@ -242,13 +273,18 @@ function renderModal() {
   if (!modal) return '';
   const isAccount = modal.kind === 'account';
   const editing = modal.id ? (isAccount ? data.accounts.find((record) => record.id === modal.id) : data.items.find((record) => record.id === modal.id)) : null;
-  const title = editing ? `Editar ${isAccount ? 'conta' : 'item'}` : `Nova ${isAccount ? 'conta' : 'item'}`;
   const editingItemAccount = editing && !isAccount ? accountFor(editing) : null;
+  const itemAccount = !isAccount ? (editing ? {
+    nick: itemAccountNick(editing),
+    password: itemAccountPassword(editing),
+    email: itemAccountEmail(editing),
+    note: itemAccountNote(editing),
+  } : modal.account ?? {}) : {};
+  const title = editing ? `Editar ${isAccount ? 'conta' : 'item'}` : `Nova ${isAccount ? 'conta' : 'item'}`;
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}">
-      ${isAccount ? `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${editing ? '' : 'selected'}>Selecione uma opção</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(editing?.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<span class="password-input-wrap"><input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleatórios</button><label>E-mail <span class="optional">(opcional)</span><input name="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observação <span class="optional">(opcional)</span><input name="note" maxlength="200" placeholder="Anotações sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>` :
-      `<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis<input name="emojis" maxlength="40" placeholder="Ex.: 🐉🔥" value="${escapeHtml(editing?.emojis ?? '')}"></label></div>` }
-      <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alterações' : 'Cadastrar'}</button></div>
+      ${isAccount ? `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${editing ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(editing?.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<span class="password-input-wrap"><input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleat&oacute;rios</button><label>E-mail (opcional)<input name="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Anota&ccedil;&otilde;es sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>` : `<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis<input name="emojis" maxlength="40" placeholder="Ex.: emojis do item" value="${escapeHtml(editing?.emojis ?? '')}"></label></div>`}
+      <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alteracoes' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
 
@@ -324,6 +360,8 @@ function saveForm(form) {
       emojis: (values.emojis ?? '').trim(),
       accountNick: values.accountNick.trim(),
       accountPassword: values.accountPassword,
+      accountEmail: (values.accountEmail ?? '').trim(),
+      accountNote: (values.accountNote ?? '').trim(),
       ...(accountId ? { accountId } : {}),
       quantity: previous?.quantity ?? 1,
       minStock: previous?.minStock ?? 0,
@@ -477,6 +515,32 @@ document.querySelector('#app').addEventListener('click', (event) => {
   if (target.dataset.action === 'add-account') return openModal('account');
   if (target.dataset.action === 'add-item') return openModal('item');
   if (target.dataset.action === 'import') return document.querySelector('#file-input').click();
+  if (target.dataset.addItemAccount) {
+    const account = itemAccountGroups.get(target.dataset.addItemAccount);
+    if (!account) {
+      showToast('N\u00e3o foi poss\u00edvel localizar essa conta. Atualize a lista e tente novamente.', true);
+      return;
+    }
+    expandedItemAccounts.add(target.dataset.addItemAccount);
+    modal = { kind: 'item', account };
+    render();
+    document.querySelector('.modal input[name="name"]')?.focus();
+    return;
+  }
+  if (target.dataset.toggleItemAccount) {
+    const key = target.dataset.toggleItemAccount;
+    if (expandedItemAccounts.has(key)) expandedItemAccounts.delete(key);
+    else expandedItemAccounts.add(key);
+    render();
+    return;
+  }
+  if (target.dataset.revealItemPassword) {
+    const key = target.dataset.revealItemPassword;
+    if (revealedPasswords.has(key)) revealedPasswords.delete(key);
+    else revealedPasswords.add(key);
+    render();
+    return;
+  }
   if (target.dataset.editAccount) return openModal('account', target.dataset.editAccount);
   if (target.dataset.editItem) return openModal('item', target.dataset.editItem);
   if (target.dataset.deleteAccount) return deleteRecord('account', target.dataset.deleteAccount);
