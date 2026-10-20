@@ -307,13 +307,19 @@ function addHistory(text, detail, type = 'stock') {
 }
 
 function filteredItems() {
-  const query = searchTerm.trim().toLocaleLowerCase('pt-BR');
+  const query = normalizeSearchText(searchTerm);
   if (!query) return data.items;
   return data.items.filter((item) => {
     const account = accountFor(item);
-    return [item.name, item.value, item.emojis, item.accountNick, item.accountEmail, item.accountNote, account?.name, account?.email, account?.game, `rebirth ${account?.categoryRebirth ?? account?.rebirth}`]
-      .some((field) => String(field ?? '').toLocaleLowerCase('pt-BR').includes(query));
+    const value = String(item.value ?? '').trim();
+    const emojis = parseItemEmojis(item.emojis).join('');
+    const searchableText = [item.name, value ? `[${value}]` : '', emojis ? `- ${emojis}` : '', item.accountNick, item.accountEmail, item.accountNote, account?.name, account?.email, account?.game, rebirthLabel(account ?? {})].join(' ');
+    return normalizeSearchText(searchableText).includes(query);
   });
+}
+
+function normalizeSearchText(value) {
+  return String(value ?? '').normalize('NFC').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
 }
 
 function renderTable(items, compact = false) {
@@ -570,7 +576,7 @@ function renderItemRow(item) {
 }
 
 function renderItemAccountGroup(key, group) {
-  const expanded = expandedItemAccounts.has(key);
+  const expanded = expandedItemAccounts.has(key) || Boolean(searchTerm.trim());
   const passwordVisible = revealedPasswords.has(key);
   const spaceCapacity = itemSpaceCapacity(group.categoryRebirth);
   const remainingSpaces = spaceCapacity ? Math.max(0, spaceCapacity - group.usedSpaces) : null;
@@ -1189,7 +1195,7 @@ document.querySelector('#app').addEventListener('input', (event) => {
   if (event.target.id !== 'global-search') return;
   const start = event.target.selectionStart;
   searchTerm = event.target.value;
-  if (searchTerm.trim() && page !== 'accounts') page = 'items';
+  if (searchTerm.trim() && (page !== 'accounts' || filteredItems().length)) page = 'items';
   const selection = start;
   render();
   const input = document.querySelector('#global-search');
