@@ -322,12 +322,13 @@ function renderDashboard() {
   const totalUnits = data.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
   const restock = data.items.filter((item) => itemStatus(item) === 'restock').length;
   const visible = filteredItems().slice(0, 5);
-  const rebirthCounts = rebirthOptions.map((option) => ({ rebirth: option.value, count: data.accounts.filter((account) => Number(account.categoryRebirth) === option.value).length }));
+  const rebirthAccounts = data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && rebirthOptions.some((option) => Number(account.categoryRebirth) === option.value));
+  const rebirthCounts = rebirthOptions.map((option) => ({ rebirth: option.value, count: rebirthAccounts.filter((account) => Number(account.categoryRebirth) === option.value).length }));
   const maxCount = Math.max(1, ...rebirthCounts.map((entry) => entry.count));
   const rebirthBrainrotAccounts = data.accounts.filter(isRebirthItemsAccount);
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEU INVENTÁRIO, EM UM SÓ LUGAR</div><h1>Visão geral</h1><p>Acompanhe suas contas e mantenha seus itens sempre organizados.</p></div></section>
     <section class="stats-grid">
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${data.accounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${rebirthAccounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon green">${icon('box')}</span><span class="stat-caption">ITENS EM ESTOQUE</span></div><div class="stat-value">${totalUnits}<span class="stat-unit"> unidades</span></div><div class="stat-foot">${data.items.length} tipos de itens cadastrados</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">ANUNCIADOS</span></div><div class="stat-value">${listed}<span class="stat-unit"> itens</span></div><div class="stat-foot"><span class="status-dot status-dot-green"></span> disponíveis para negociação</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">PRECISAM DE ATENÇÃO</span></div><div class="stat-value">${restock}<span class="stat-unit"> itens</span></div><div class="stat-foot">${restock ? 'Estoque no mínimo ou abaixo dele' : 'Tudo em dia por aqui'}</div></article>
