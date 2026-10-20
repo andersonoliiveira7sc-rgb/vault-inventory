@@ -82,6 +82,22 @@ function accountFor(item) {
   return data.accounts.find((account) => account.id === item.accountId);
 }
 
+function itemAccountNick(item) {
+  const account = accountFor(item);
+  return item.accountNick ?? account?.nick ?? account?.name ?? 'Conta sem nick';
+}
+
+function itemAccountPassword(item) {
+  const account = accountFor(item);
+  return item.accountPassword ?? account?.password ?? '';
+}
+
+function itemLabel(item) {
+  const value = item.value ? ` [${escapeHtml(item.value)}]` : '';
+  const emojis = item.emojis ? ` - ${escapeHtml(item.emojis)}` : '';
+  return `${escapeHtml(item.name)}${value}${emojis}`;
+}
+
 function rebirthLabel(account) {
   const value = account.categoryRebirth ?? account.rebirth;
   return rebirthOptions.find((option) => option.value === Number(value))?.label ?? `Conta anterior · Rebirth ${value}`;
@@ -130,20 +146,17 @@ function filteredItems() {
   if (!query) return data.items;
   return data.items.filter((item) => {
     const account = accountFor(item);
-    return [item.name, item.category, item.rarity, account?.name, account?.email, account?.game, `rebirth ${account?.categoryRebirth ?? account?.rebirth}`]
+    return [item.name, item.value, item.emojis, item.accountNick, account?.name, account?.email, account?.game, `rebirth ${account?.categoryRebirth ?? account?.rebirth}`]
       .some((field) => String(field ?? '').toLocaleLowerCase('pt-BR').includes(query));
   });
 }
 
 function renderTable(items, compact = false) {
   if (!items.length) return `<div class="empty-state">${icon('search')}<strong>Nenhum item encontrado</strong><span>Tente outro termo ou cadastre um novo item.</span></div>`;
-  return `<div class="table-wrap"><table><thead><tr><th>Item</th><th>Conta</th><th>Estoque</th><th>Status</th><th></th></tr></thead><tbody>${items.map((item) => {
-    const account = accountFor(item);
+  return `<div class="table-wrap"><table><thead><tr><th>Item</th><th>Conta</th><th></th></tr></thead><tbody>${items.map((item) => {
     return `<tr>
-      <td><div class="item-cell"><span class="item-avatar ${item.category.toLowerCase().replaceAll(' ', '-')}">${icon(item.category === 'Fruta' ? 'spark' : item.category === 'Arma' ? 'game' : 'box')}</span><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.rarity)} · ${escapeHtml(item.category)}</small></span></div></td>
-      <td><span class="account-name">${escapeHtml(account?.name ?? 'Conta removida')}</span><small class="account-sub">${escapeHtml(account ? rebirthLabel(account) : '')}</small></td>
-      <td><span class="stock-count ${itemStatus(item) === 'restock' ? 'stock-low' : ''}">${item.quantity} <small>un.</small></span></td>
-      <td>${statusBadge(item)}</td>
+      <td><span class="account-name">${itemLabel(item)}</span></td>
+      <td><span class="account-name">${escapeHtml(itemAccountNick(item))}</span></td>
       <td><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('more')}</button></td>
     </tr>`;
   }).join('')}</tbody></table></div>`;
@@ -201,8 +214,18 @@ function renderAccounts() {
 
 function renderItems() {
   const items = filteredItems();
-  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> CONTROLE DE ESTOQUE</div><h1>Todos os itens</h1><p>Encontre, atualize e acompanhe cada item do seu inventário.</p></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
-    <section class="panel full-table-panel"><div class="panel-heading"><div><h2>Inventário completo</h2><p>${items.length} resultado(s) · status calculado pelo estoque mínimo</p></div><button class="secondary-button" data-action="import">${icon('upload')} Importar planilha</button></div>${renderTable(items)}</section>`;
+  const groups = new Map();
+  for (const item of items) {
+    const nick = itemAccountNick(item);
+    const password = itemAccountPassword(item);
+    const key = JSON.stringify([nick.trim().toLocaleLowerCase('pt-BR'), password]);
+    if (!groups.has(key)) groups.set(key, { nick, password, items: [] });
+    groups.get(key).items.push(item);
+  }
+  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEUS ITENS</div><h1>Itens por conta</h1><p>Cadastre cada item junto do nick e da senha da conta correspondente.</p></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
+    <section class="panel full-table-panel"><div class="panel-heading"><div><h2>Itens cadastrados</h2><p>${items.length} item(ns) em ${groups.size} conta(s)</p></div><button class="secondary-button" data-action="import">${icon('upload')} Importar planilha</button></div>
+      ${groups.size ? `<div class="item-account-list">${[...groups.entries()].map(([key, group]) => `<article class="item-account-card"><header class="item-account-header"><div><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3></div>${group.password ? `<div class="item-account-password"><span>Senha</span><strong>${revealedPasswords.has(key) ? escapeHtml(group.password) : '••••••••'}</strong><button type="button" class="password-toggle" data-toggle-item-password="${escapeHtml(key)}">${revealedPasswords.has(key) ? 'Ocultar' : 'Mostrar'}</button></div>` : ''}</header><ul class="item-account-items">${group.items.map((item) => `<li><span class="item-account-label">${itemLabel(item)}</span><span class="item-row-actions"><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`).join('')}</ul></article>`).join('')}</div>` : `<div class="empty-state">${icon('box')}<strong>${searchTerm ? 'Nenhum item encontrado' : 'Nenhum item cadastrado'}</strong><span>${searchTerm ? 'Tente outro termo ou limpe a pesquisa.' : 'Adicione um item sem precisar cadastrar a conta na aba Contas.'}</span>${!searchTerm ? `<button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button>` : ''}</div>`}
+    </section>`;
 }
 
 function renderHistory(history = data.history) {
@@ -220,11 +243,11 @@ function renderModal() {
   const isAccount = modal.kind === 'account';
   const editing = modal.id ? (isAccount ? data.accounts.find((record) => record.id === modal.id) : data.items.find((record) => record.id === modal.id)) : null;
   const title = editing ? `Editar ${isAccount ? 'conta' : 'item'}` : `Nova ${isAccount ? 'conta' : 'item'}`;
-  const accountOptions = data.accounts.map((account) => `<option value="${account.id}" ${editing?.accountId === account.id ? 'selected' : ''}>${escapeHtml(account.name)} · R${account.rebirth}</option>`).join('');
+  const editingItemAccount = editing && !isAccount ? accountFor(editing) : null;
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}">
       ${isAccount ? `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${editing ? '' : 'selected'}>Selecione uma opção</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(editing?.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label><div class="account-form-fields" data-account-fields ${editing ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha<span class="password-input-wrap"><input name="password" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleatórios</button><label>E-mail <span class="optional">(opcional)</span><input name="email" type="email" maxlength="120" autocomplete="email" placeholder="email@exemplo.com" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observação <span class="optional">(opcional)</span><input name="note" maxlength="200" placeholder="Anotações sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>` :
-      `<label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: Dragon Fruit" value="${escapeHtml(editing?.name ?? '')}"></label><div class="form-grid"><label>Conta<select name="accountId" required ${data.accounts.length ? '' : 'disabled'}>${accountOptions || '<option value="">Cadastre uma conta primeiro</option>'}</select></label><label>Categoria<select name="category">${['Fruta', 'Arma', 'Acessório', 'Material', 'Outro'].map((category) => `<option ${editing?.category === category ? 'selected' : ''}>${category}</option>`).join('')}</select></label></div><div class="form-grid"><label>Raridade<input name="rarity" maxlength="30" placeholder="Ex.: Lendário" value="${escapeHtml(editing?.rarity ?? 'Comum')}"></label><label>Quantidade<input name="quantity" type="number" min="0" step="1" required value="${editing?.quantity ?? 1}"></label></div><div class="form-grid"><label>Estoque mínimo<input name="minStock" type="number" min="0" step="1" required value="${editing?.minStock ?? 1}"></label><label>Status<select name="status"><option value="listed" ${editing?.status === 'listed' ? 'selected' : ''}>Anunciado</option><option value="unlisted" ${!editing || editing.status === 'unlisted' ? 'selected' : ''}>Não anunciado</option></select></label></div>${!data.accounts.length ? '<p class="form-hint">Cadastre uma conta antes de adicionar itens.</p>' : ''}` }
+      `<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis<input name="emojis" maxlength="40" placeholder="Ex.: 🐉🔥" value="${escapeHtml(editing?.emojis ?? '')}"></label></div>` }
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alterações' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
@@ -233,7 +256,7 @@ function render() {
   const pages = { dashboard: renderDashboard, accounts: renderAccounts, items: renderItems, history: renderHistoryPage };
   const currentPage = pages[page]();
   const navItems = [['dashboard', 'Visão geral', 'grid'], ['accounts', 'Contas', 'users'], ['items', 'Itens', 'box'], ['history', 'Histórico', 'clock']];
-  document.querySelector('#app').innerHTML = `<div class="app-shell"><aside class="sidebar"><div class="workspace-label">ESPAÇO DE TRABALHO</div><nav class="primary-nav">${navItems.map(([id, label, symbol]) => `<button class="nav-link ${page === id ? 'active' : ''}" data-page="${id}" aria-label="${label}">${icon(symbol)}<span>${label}</span>${id === 'items' ? `<span class="nav-count">${data.items.length}</span>` : ''}</button>`).join('')}</nav></aside>
+  document.querySelector('#app').innerHTML = `<div class="app-shell"><aside class="sidebar"><div class="workspace-label">ESPAÇO DE TRABALHO</div><nav class="primary-nav">${navItems.map(([id, label, symbol]) => `<button class="nav-link ${page === id ? 'active' : ''}" data-page="${id}" aria-label="${label}">${icon(symbol)}<span>${label}</span></button>`).join('')}</nav></aside>
     <main class="main-area"><header class="topbar"><div class="breadcrumb"><span>Espaço de trabalho</span>${icon('chevron')}<strong>${navItems.find(([id]) => id === page)?.[1] ?? 'Visão geral'}</strong></div><div class="topbar-actions"><label class="search-box">${icon('search')}<input id="global-search" type="search" placeholder="Buscar itens, contas..." value="${escapeHtml(searchTerm)}"><kbd>Ctrl K</kbd></label><button class="button button-primary top-add" data-action="${page === 'accounts' ? 'add-account' : 'add-item'}">${icon('plus')} Adicionar</button></div></header><div class="content-area">${currentPage}<footer class="app-footer"><span>VAULT INVENTORY <span>·</span> SEU INVENTÁRIO, MAIS SIMPLES.</span><button data-action="import">${icon('upload')} Importar planilha</button></footer></div></main></div><input type="file" id="file-input" accept=".xlsx,.csv" hidden>${renderModal()}<div class="toast" role="status"></div>`;
 }
 
@@ -246,11 +269,6 @@ function showToast(message, isError = false) {
 }
 
 function openModal(kind, id = null) {
-  if (kind === 'item' && !data.accounts.length) {
-    showToast('Cadastre uma conta antes de adicionar itens.', true);
-    openModal('account');
-    return;
-  }
   modal = { kind, id };
   render();
   document.querySelector(kind === 'account' ? '.modal select[name="categoryRebirth"]' : '.modal input')?.focus();
@@ -297,14 +315,27 @@ function saveForm(form) {
     page = 'accounts';
   } else {
     const previous = data.items.find((item) => item.id === id);
-    const record = { id: id || makeId(), name: values.name.trim(), category: values.category, rarity: values.rarity.trim() || 'Comum', accountId: values.accountId, quantity: Number(values.quantity), minStock: Number(values.minStock), status: values.status };
+    const accountId = previous?.accountId;
+    const record = {
+      ...previous,
+      id: id || makeId(),
+      name: values.name.trim(),
+      value: (values.value ?? '').trim(),
+      emojis: (values.emojis ?? '').trim(),
+      accountNick: values.accountNick.trim(),
+      accountPassword: values.accountPassword,
+      ...(accountId ? { accountId } : {}),
+      quantity: previous?.quantity ?? 1,
+      minStock: previous?.minStock ?? 0,
+      status: previous?.status ?? 'unlisted',
+    };
     const index = data.items.findIndex((item) => item.id === id);
     if (index >= 0) {
       data.items[index] = record;
-      addHistory(previous.quantity !== record.quantity ? `Estoque atualizado: ${record.name}` : `Item atualizado: ${record.name}`, `${accountFor(record)?.name ?? 'Conta'} · ${record.quantity} unidade(s)`, 'stock');
+      addHistory(`Item atualizado: ${record.name}`, `${itemAccountNick(record)} · ${record.name}${record.value ? ` [${record.value}]` : ''}${record.emojis ? ` - ${record.emojis}` : ''}`, 'stock');
     } else {
       data.items.unshift(record);
-      addHistory('Novo item cadastrado', `${record.name} · ${accountFor(record)?.name ?? 'Conta'}`, 'stock');
+      addHistory('Novo item cadastrado', `${itemAccountNick(record)} · ${record.name}`, 'stock');
     }
   }
   modal = null;
@@ -471,6 +502,13 @@ document.querySelector('#app').addEventListener('click', (event) => {
     render();
     return;
   }
+  if (target.dataset.toggleItemPassword) {
+    const key = target.dataset.toggleItemPassword;
+    if (revealedPasswords.has(key)) revealedPasswords.delete(key);
+    else revealedPasswords.add(key);
+    render();
+    return;
+  }
   if (target.dataset.publicationStatus && target.dataset.accountId) {
     const account = data.accounts.find((record) => record.id === target.dataset.accountId);
     if (!account) return;
@@ -487,7 +525,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     return;
   }
   if (target.hasAttribute('data-toggle-form-password')) {
-    const input = target.closest('label').querySelector('input[name="password"]');
+    const input = target.closest('label').querySelector('input[name="password"], input[name="accountPassword"]');
     const visible = input.type === 'password';
     input.type = visible ? 'text' : 'password';
     target.textContent = visible ? 'Ocultar' : 'Mostrar';

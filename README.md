@@ -26,6 +26,10 @@ Na aplicação, use **Importar planilha** e selecione um arquivo `.xlsx` ou `.cs
 
 Cadastre cada conta escolhendo um Rebirth de 10 a 19 e informe nick, senha, e-mail (opcional) e, opcionalmente, uma observação. O formulário permite gerar um nick aleatório de 7 letras maiúsculas e uma senha de 8 dígitos. Na aba **Contas**, cada categoria mostra a quantidade de cadastros; clique nela para consultar os registros. O cadastro recém-salvo aparece imediatamente na sua categoria. Nos cartões, use 🔵 para GGMAX, 🟡 para Eldorado e ⚪ para ambas as plataformas; a faixa colorida indica a seleção atual.
 
+## Cadastro de itens
+
+O cadastro de itens funciona independentemente da aba **Contas**. Informe o nick e a senha da conta diretamente e, em seguida, o nome do item, seu valor (por exemplo, `520M`) e os emojis. Os itens são agrupados pelo nick e exibidos no formato `NOME DO ITEM [VALOR] - EMOJIS`; a senha permanece oculta até usar o botão **Mostrar**.
+
 ## Dados e privacidade
 
 Esta primeira versão não requer servidor ou cadastro: os dados são armazenados no `localStorage` do navegador em uso. Limpar os dados do navegador remove esse inventário. As senhas das contas também ficam salvas localmente, sem criptografia; não reutilize senhas importantes e não compartilhe o perfil do navegador.
