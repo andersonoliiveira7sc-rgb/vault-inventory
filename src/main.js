@@ -343,8 +343,8 @@ function renderDashboard() {
     <section class="stats-grid">
       <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${rebirthAccounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon green">${icon('box')}</span><span class="stat-caption">ITENS EM ESTOQUE</span></div><div class="stat-value">${totalUnits}<span class="stat-unit"> unidades</span></div><div class="stat-foot">${coloredStockItems.length} tipos de itens cadastrados</div></article>
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">LUCRO ELDORADO | PAINEL 1</span></div><div class="stat-value">${panelTotalLabel(eldoradoProfit)}</div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">LUCRO GGMAX | PAINEL 2</span></div><div class="stat-value">${panelTotalLabel(ggmaxProfit)}</div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon teal">${icon('upload')}</span><span class="stat-caption">LUCRO ELDORADO | PAINEL 1</span></div><div class="stat-value"><output data-dashboard-profit-total="0">${panelTotalLabel(eldoradoProfit)}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">${icon('clock')}</span><span class="stat-caption">LUCRO GGMAX | PAINEL 2</span></div><div class="stat-value"><output data-dashboard-profit-total="1">${panelTotalLabel(ggmaxProfit)}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
     </section>
     <section class="dashboard-grid">
       <article class="panel inventory-panel"><div class="panel-heading"><div><h2>${searchTerm ? 'Resultados da pesquisa' : 'Itens recentes'}</h2><p>${searchTerm ? `${filteredItems().length} resultado(s) encontrados` : 'Visão rápida do seu inventário'}</p></div><button class="text-button" data-page="items">Ver todos ${icon('arrow')}</button></div>${renderTable(visible, true)}</article>
@@ -410,7 +410,19 @@ function panelUnitCount(row) {
 function panelRealProfitTotal(panelIndex) {
   const panel = data.profitPanels[panelIndex];
   if (!panel) return 0;
-  return panel.rows.reduce((total, row) => total + (panelProfit(row) ?? 0) * panelUnitCount(row), 0);
+  return panel.rows.reduce((total, row) => {
+    const realProfit = panelProfit(row);
+    const dollarProfit = panelDollarProfit(row);
+    const estimatedRealProfit = realProfit ?? (dollarProfit !== null && data.usdBrlRate ? dollarProfit * data.usdBrlRate : 0);
+    return total + estimatedRealProfit * panelUnitCount(row);
+  }, 0);
+}
+
+function refreshDashboardProfitTotals() {
+  [0, 1].forEach((panelIndex) => {
+    const output = document.querySelector(`[data-dashboard-profit-total="${panelIndex}"]`);
+    if (output) output.textContent = panelTotalLabel(panelRealProfitTotal(panelIndex));
+  });
 }
 
 function formatPanelReal(value) {
@@ -447,6 +459,7 @@ function refreshProfitRowOutputs(panelIndex, rowIndex) {
     const output = document.querySelector(selector);
     if (output) output.textContent = value;
   });
+  refreshDashboardProfitTotals();
 }
 
 function renderProfitPanels() {
