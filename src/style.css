@@ -70,3 +70,5 @@ a{color:inherit;text-decoration:none}
 .rebirth-card-title{width:100%;height:23px;margin:5px 0 2px;padding:2px 0;border:0;border-bottom:1px solid #263443;border-radius:0;background:transparent;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;outline:0}.rebirth-card-title::placeholder{color:#8290a2;opacity:.8}.rebirth-card-title:focus{border-bottom-color:#4388fa}
 
 .account-card.units-ok{position:relative}.rebirth-complete-badge{position:absolute;top:8px;right:46px;z-index:2;display:grid;width:19px;height:19px;place-items:center;border-radius:50%;background:#159a16;color:#fff;pointer-events:none}.rebirth-complete-badge svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+.item-account-delete-button{flex:0 0 auto;color:#d17b7b}.item-account-delete-button:hover{background:#3b2223;color:#ff9b9b}.item-account-empty{justify-content:flex-start!important;padding:10px 14px;color:#8290a2;font-size:10px}
