@@ -59,6 +59,7 @@ a{color:inherit;text-decoration:none}
 .publication-none:before{background:transparent!important;opacity:0!important}
 
 .unit-adjust-controls{display:flex;align-items:center;gap:5px;margin-left:auto}.unit-adjust-controls button{width:21px;height:21px;padding:0;border:1px solid #2a3949;border-radius:5px;background:#111a24;color:#c9d7e8;font-size:14px;line-height:1}.unit-adjust-controls button:hover{border-color:#4388fa;color:#fff}.unit-adjust-controls strong{min-width:18px;color:#dce5f0;text-align:center;font-size:9px}
+.account-card.units-ok{border-color:#245a47;background:linear-gradient(145deg,#14251f,#111a20)}.account-card.units-attention{border-color:#665627;background:linear-gradient(145deg,#292516,#171a1c)}.account-card.units-urgent{border-color:#653238;background:linear-gradient(145deg,#2a191d,#17191d)}
 
 .account-card-actions{display:flex;align-items:center;gap:3px}.account-delete-button{color:#d17b7b}.account-delete-button:hover{background:#3b2223;color:#ff9b9b}
 
