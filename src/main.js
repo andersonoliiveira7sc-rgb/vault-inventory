@@ -554,7 +554,7 @@ function renderDashboard() {
         return `<div class="rebirth-row"><div class="rebirth-label"><span>Rebirth ${rebirth}</span><strong>${count}</strong></div><div class="progress-track"><span style="width:${Math.max(12, count / maxCount * 100)}%"></span></div></div>`;
       }).join('') : '<div class="empty-inline">Cadastre contas para ver a distribuição.</div>'}</div><button class="secondary-button full-button" data-page="accounts">Gerenciar contas ${icon('arrow')}</button></article>
     </section>
-    ${rebirthBrainrotAccounts.length ? `<section class="panel brainrot-accounts-panel"><div class="panel-heading"><div><h2>Contas com Brainrots para Renascimento/Rebirth</h2><p>${rebirthBrainrotAccounts.length} contas · listadas individualmente</p></div></div><section class="account-grid">${rebirthBrainrotAccounts.map(renderManagedAccountCard).join('')}</section></section>` : ''}
+    ${rebirthBrainrotAccounts.length ? `<section class="panel brainrot-accounts-panel"><div class="panel-heading"><div><h2>Contas com Brainrots para Renascimento/Rebirth</h2><p>${rebirthBrainrotAccounts.length} contas · listadas individualmente</p></div></div><section class="account-grid">${rebirthBrainrotAccounts.map((account) => renderManagedAccountCard(account, true)).join('')}</section></section>` : ''}
     <section class="panel activity-panel"><div class="panel-heading"><div><h2>Atividade recente</h2><p>Últimas movimentações do inventário</p></div><button class="text-button" data-page="history">Ver histórico ${icon('arrow')}</button></div>${renderHistory(data.history.slice(0, 4))}</section>`;
 }
 
