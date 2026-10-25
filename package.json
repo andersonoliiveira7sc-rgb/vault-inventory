@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
     "read-excel-file": "^9.3.12"
   },
   "devDependencies": {

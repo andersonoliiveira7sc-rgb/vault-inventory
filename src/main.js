@@ -1,7 +1,9 @@
 import readXlsxFile from 'read-excel-file/browser';
+import { createClient } from '@supabase/supabase-js';
 import './style.css';
 
 const STORAGE_KEY = 'vault-inventory-v1';
+const LOCAL_INVENTORY_OWNER_KEY = 'vault-inventory-cloud-owner-v1';
 const rebirthOptions = Array.from({ length: 10 }, (_, index) => {
   const rebirth = index + 10;
   return { value: rebirth, label: `✅ CONTA REBIRTH/RENASCIMENTO ${rebirth} [SEM SKINS]` };
@@ -124,6 +126,9 @@ function loadData() {
 }
 
 let data = loadData();
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const supabase = supabaseUrl && supabasePublishableKey ? createClient(supabaseUrl, supabasePublishableKey) : null;
 let page = 'dashboard';
 let searchTerm = '';
 let modal = null;
@@ -133,9 +138,145 @@ let selectedAccountCategory = null;
 const revealedPasswords = new Set();
 const expandedItemAccounts = new Set();
 let itemAccountGroups = new Map();
+let currentUser = null;
+let cloudReady = false;
+let authMode = 'login';
+let authMessage = '';
+let syncTimer = null;
+let activationTask = null;
+let inventoryChannel = null;
 
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  if (!currentUser || !cloudReady || !supabase) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncCloudData, 300);
+}
+
+function hasInventoryData(inventory = data) {
+  const hasRecords = inventory.accounts?.length || inventory.items?.length || inventory.history?.length || inventory.itemAccounts?.length || inventory.accountCategories?.length || inventory.customEmojiOptions?.length;
+  const hasProfitEdits = inventory.profitPanels?.some((panel, panelIndex) => panel.title !== sampleData.profitPanels[panelIndex]?.title || panel.rows?.some((row) => row.dollar || row.real || row.fee));
+  return Boolean(hasRecords || hasProfitEdits);
+}
+
+async function syncCloudData() {
+  if (!currentUser || !cloudReady || !supabase) return;
+  const { error } = await supabase.from('user_inventory').upsert({
+    user_id: currentUser.id,
+    payload: data,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) {
+    console.error('Falha ao sincronizar o inventário.', error);
+    showToast('Não foi possível sincronizar. Confira sua conexão e tente novamente.', true);
+  }
+}
+
+function subscribeToInventory(userId) {
+  if (!supabase) return;
+  if (inventoryChannel) supabase.removeChannel(inventoryChannel);
+  inventoryChannel = supabase.channel(`inventory-${userId}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'user_inventory', filter: `user_id=eq.${userId}` }, (event) => {
+      if (!cloudReady || modal || !event.new?.payload) return;
+      const incoming = JSON.stringify(event.new.payload);
+      if (incoming === JSON.stringify(data)) return;
+      localStorage.setItem(STORAGE_KEY, incoming);
+      data = loadData();
+      render();
+    })
+    .subscribe();
+}
+
+function renderAuthPage(isLoading = false) {
+  const configured = Boolean(supabase);
+  const title = isLoading ? 'Carregando inventário' : authMode === 'signup' ? 'Criar acesso' : 'Entrar no Estoque Brainrots';
+  const setupMessage = !configured
+    ? 'A conexão com o Supabase ainda não está configurada. Adicione VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY às variáveis do projeto.'
+    : authMessage;
+  document.querySelector('#app').innerHTML = `<main class="auth-screen"><section class="auth-card"><div class="eyebrow"><span class="live-dot"></span> ESTOQUE BRAINROTS</div><h1>${title}</h1>${isLoading ? '<p>Buscando seus dados na nuvem...</p>' : `<p>Acesse seu inventário de qualquer dispositivo.</p>${setupMessage ? `<div class="auth-message" role="alert">${escapeHtml(setupMessage)}</div>` : ''}${configured ? `<form id="auth-form"><label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="voce@exemplo.com"></label><label>Senha<input name="password" type="password" autocomplete="${authMode === 'signup' ? 'new-password' : 'current-password'}" minlength="8" required placeholder="Mínimo de 8 caracteres"></label><button class="button button-primary" type="submit">${authMode === 'signup' ? 'Criar conta' : 'Entrar'}</button></form><button type="button" class="auth-mode-toggle" data-auth-mode>${authMode === 'signup' ? 'Já tem acesso? Entrar' : 'Primeiro acesso? Criar uma conta'}</button>` : ''}`}<small>Seus dados ficam associados ao seu usuário e sincronizados entre dispositivos.</small></section></main>`;
+}
+
+async function activateSession(session) {
+  if (!session) {
+    currentUser = null;
+    cloudReady = false;
+    activationTask = null;
+    authMessage = '';
+    renderAuthPage();
+    return;
+  }
+  if (currentUser?.id === session.user.id && (cloudReady || activationTask)) return activationTask;
+  currentUser = session.user;
+  cloudReady = false;
+  renderAuthPage(true);
+  activationTask = (async () => {
+    const localSnapshot = localStorage.getItem(STORAGE_KEY);
+    const { data: savedInventory, error } = await supabase
+      .from('user_inventory')
+      .select('payload')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+    if (error) {
+      console.error('Não foi possível carregar o inventário da nuvem.', error);
+      authMessage = error.code === '42P01' || error.code === 'PGRST205'
+        ? 'A tabela do inventário ainda não foi criada. Execute o arquivo supabase/schema.sql no SQL Editor do Supabase e tente entrar novamente.'
+        : 'Não foi possível acessar o banco. Confira a configuração e tente novamente.';
+      currentUser = null;
+      renderAuthPage();
+      return;
+    }
+    const localOwner = localStorage.getItem(LOCAL_INVENTORY_OWNER_KEY);
+    const localCanMigrate = Boolean(localSnapshot && hasInventoryData() && (!localOwner || localOwner === currentUser.id));
+    if (savedInventory?.payload && !(localCanMigrate && !hasInventoryData(savedInventory.payload))) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedInventory.payload));
+      localStorage.setItem(LOCAL_INVENTORY_OWNER_KEY, currentUser.id);
+      data = loadData();
+    } else if (localCanMigrate) {
+      const { error: migrationError } = await supabase.from('user_inventory').upsert({
+        user_id: currentUser.id,
+        payload: data,
+        updated_at: new Date().toISOString(),
+      });
+      if (migrationError) {
+        console.error('Não foi possível migrar os dados deste navegador.', migrationError);
+        authMessage = 'Não foi possível copiar os dados deste navegador para a nuvem. Tente novamente.';
+        currentUser = null;
+        renderAuthPage();
+        return;
+      }
+      localStorage.setItem(LOCAL_INVENTORY_OWNER_KEY, currentUser.id);
+    } else if (!localSnapshot || !hasInventoryData()) {
+      localStorage.setItem(LOCAL_INVENTORY_OWNER_KEY, currentUser.id);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(LOCAL_INVENTORY_OWNER_KEY, currentUser.id);
+      data = loadData();
+    }
+    cloudReady = true;
+    authMessage = '';
+    render();
+    subscribeToInventory(currentUser.id);
+    refreshUsdBrlRate();
+  })();
+  await activationTask;
+  activationTask = null;
+}
+
+async function initializeCloudApp() {
+  if (!supabase) {
+    renderAuthPage();
+    return;
+  }
+  supabase.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => activateSession(session), 0);
+  });
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) {
+    authMessage = 'Não foi possível verificar sua sessão. Atualize a página e tente novamente.';
+    renderAuthPage();
+    return;
+  }
+  await activateSession(session);
 }
 
 function accountCategories() {
@@ -749,11 +890,15 @@ function renderModal() {
 }
 
 function render() {
+  if (!currentUser || !cloudReady) {
+    renderAuthPage(Boolean(currentUser && !cloudReady));
+    return;
+  }
   const pages = { dashboard: renderDashboard, search: renderSearchResults, accounts: renderAccounts, 'accounts-items': renderAccounts, 'items-rebirth': renderAccounts, items: renderItems, history: renderHistoryPage };
   const currentPage = pages[page]();
   const navItems = [['dashboard', 'Visão Geral', 'grid'], ['accounts', 'Contas Rebirth', 'users'], ['accounts-items', 'Contas com Itens', 'users'], ['items-rebirth', 'Itens para Brainrots Para Rebirth', 'game'], ['items', 'Brainrots', 'box'], ['history', 'Histórico', 'clock']];
   document.querySelector('#app').innerHTML = `<div class="app-shell"><aside class="sidebar"><div class="workspace-label">ESPAÇO DE TRABALHO</div><nav class="primary-nav">${navItems.map(([id, label, symbol]) => `<button class="nav-link ${page === id ? 'active' : ''}" data-page="${id}" aria-label="${label}">${icon(symbol)}<span>${label}</span></button>`).join('')}</nav></aside>
-    <main class="main-area"><header class="topbar"><div class="breadcrumb"><span>Espaço de trabalho</span>${icon('chevron')}<strong>${page === 'search' ? 'Busca global' : navItems.find(([id]) => id === page)?.[1] ?? 'Visão geral'}</strong></div><div class="topbar-actions"><label class="search-box">${icon('search')}<input id="global-search" type="search" placeholder="Buscar itens, contas..." value="${escapeHtml(searchTerm)}"><kbd>Ctrl K</kbd></label></div></header><div class="content-area">${currentPage}<footer class="app-footer"><span>Estoque Brainrots <span>·</span> SEU INVENTÁRIO, MAIS SIMPLES.</span></footer></div></main></div>${renderModal()}<div class="toast" role="status"></div>`;
+    <main class="main-area"><header class="topbar"><div class="breadcrumb"><span>Espaço de trabalho</span>${icon('chevron')}<strong>${page === 'search' ? 'Busca global' : navItems.find(([id]) => id === page)?.[1] ?? 'Visão Geral'}</strong></div><div class="topbar-actions"><label class="search-box">${icon('search')}<input id="global-search" type="search" placeholder="Buscar itens, contas..." value="${escapeHtml(searchTerm)}"><kbd>Ctrl K</kbd></label><button type="button" class="secondary-button auth-sign-out" data-sign-out>Sair</button></div></header><div class="content-area">${currentPage}<footer class="app-footer"><span>Estoque Brainrots <span>·</span> SEU INVENTÁRIO, MAIS SIMPLES.</span></footer></div></main></div>${renderModal()}<div class="toast" role="status"></div>`;
 }
 
 function showToast(message, isError = false) {
@@ -1038,6 +1183,19 @@ async function importSpreadsheet(file) {
 document.querySelector('#app').addEventListener('click', (event) => {
   const target = event.target.closest('button, a, [data-close-modal]');
   if (!target) return;
+  if (target.hasAttribute('data-auth-mode')) {
+    authMode = authMode === 'login' ? 'signup' : 'login';
+    authMessage = '';
+    renderAuthPage();
+    return;
+  }
+  if (target.hasAttribute('data-sign-out')) {
+    if (supabase) {
+      clearTimeout(syncTimer);
+      syncCloudData().finally(() => supabase.auth.signOut());
+    }
+    return;
+  }
   if (target.matches('[data-close-modal]')) {
     if (target.classList.contains('modal-backdrop') && event.target !== target) return;
     modal = null;
@@ -1291,6 +1449,33 @@ document.querySelector('#app').addEventListener('click', (event) => {
 });
 
 document.querySelector('#app').addEventListener('submit', (event) => {
+  if (event.target.matches('#auth-form')) {
+    event.preventDefault();
+    const form = event.target;
+    if (!form.reportValidity() || !supabase) return;
+    const email = form.elements.email.value.trim();
+    const password = form.elements.password.value;
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = 'Aguarde...';
+    (async () => {
+      const result = authMode === 'signup'
+        ? await supabase.auth.signUp({ email, password })
+        : await supabase.auth.signInWithPassword({ email, password });
+      if (result.error) throw result.error;
+      if (result.data.session) {
+        await activateSession(result.data.session);
+      } else {
+        authMessage = 'Conta criada. Confirme seu e-mail pelo link enviado e depois entre.';
+        renderAuthPage();
+      }
+    })().catch((error) => {
+      console.error('Falha na autenticação.', error);
+      authMessage = error.message || 'Não foi possível entrar. Confira o e-mail e a senha.';
+      renderAuthPage();
+    });
+    return;
+  }
   if (event.target.matches('#record-form')) {
     event.preventDefault();
     if (event.target.reportValidity()) saveForm(event.target);
@@ -1386,5 +1571,5 @@ document.querySelector('#app').addEventListener('keydown', (event) => {
   }
 });
 
-render();
-refreshUsdBrlRate();
+renderAuthPage();
+initializeCloudApp();
