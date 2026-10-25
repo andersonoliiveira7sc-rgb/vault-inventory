@@ -52,6 +52,7 @@ const sampleData = {
   accounts: [],
   accountCategories: [],
   items: [],
+  customEmojiOptions: [],
   history: [],
   profitPanels: Array.from({ length: 2 }, () => ({
     title: 'Título editável',
@@ -70,6 +71,9 @@ function loadData() {
     }
     parsed.accountCategories = Array.isArray(parsed.accountCategories)
       ? [...new Set(parsed.accountCategories.filter((category) => typeof category === 'string').map((category) => category.trim()).filter((category) => category && !isRebirthItemsCategory(category)))]
+      : [];
+    parsed.customEmojiOptions = Array.isArray(parsed.customEmojiOptions)
+      ? parsed.customEmojiOptions.filter((option) => option && typeof option.emoji === 'string' && typeof option.name === 'string').map((option) => ({ emoji: option.emoji, name: option.name.trim() })).filter((option) => option.emoji && option.name)
       : [];
     parsed.profitPanels = Array.from({ length: 2 }, (_, panelIndex) => {
       const savedPanel = parsed.profitPanels?.[panelIndex] ?? sampleData.profitPanels[panelIndex];
@@ -193,10 +197,14 @@ function normalizedSearch(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
 }
 
+function allItemEmojiOptions() {
+  return [...new Map([...itemEmojiOptions, ...(data.customEmojiOptions ?? [])].map((option) => [option.emoji, option])).values()];
+}
+
 function parseItemEmojis(value = '') {
   let remaining = String(value);
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-  const options = [...new Map(itemEmojiOptions.map((option) => [option.emoji, option])).values()]
+  const options = allItemEmojiOptions()
     .sort((left, right) => right.emoji.length - left.emoji.length);
   const selected = [];
   while (true) {
@@ -216,21 +224,22 @@ function parseItemEmojis(value = '') {
 }
 
 function renderEmojiPicker(selected) {
-  const knownOptions = [...new Map(itemEmojiOptions.map((option) => [option.emoji, option])).values()];
+  const knownOptions = allItemEmojiOptions();
   const chips = selected.map((emoji, index) => {
     const option = knownOptions.find((entry) => entry.emoji === emoji);
     return `<span class="emoji-chip" title="${escapeHtml(option?.name ?? 'Emoji personalizado')}"><span>${escapeHtml(emoji)}</span><button type="button" data-remove-emoji="${index}" aria-label="Remover ${escapeHtml(option?.name ?? 'emoji')}">×</button></span>`;
   }).join('');
-  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Pesquise ou escolha um emoji..." aria-label="Pesquisar emojis"><button type="button" class="emoji-browse-button" data-toggle-emoji-list aria-expanded="false">Ver todos os emojis</button><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(''))}"></div>`;
+  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Pesquise ou escolha um emoji..." aria-label="Pesquisar emojis"><div class="emoji-picker-actions"><button type="button" class="emoji-browse-button" data-toggle-emoji-list aria-expanded="false">Ver todos os emojis</button><button type="button" class="emoji-browse-button" data-toggle-custom-emoji>Adicionar emoji</button></div><div class="emoji-create-form" data-emoji-create hidden><input name="emojiSymbol" maxlength="8" placeholder="Emoji" aria-label="Símbolo do emoji"><input name="emojiName" maxlength="40" placeholder="Texto de busca" aria-label="Texto para busca"><button type="button" class="secondary-button" data-save-custom-emoji>Salvar</button></div><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(''))}"></div>`;
 }
 
 function updateEmojiPicker(picker, selected, query = '') {
-  const selectedKnown = new Set(selected.map((emoji) => itemEmojiOptions.find((option) => option.emoji === emoji)?.name).filter(Boolean));
+  const options = allItemEmojiOptions();
+  const selectedKnown = new Set(selected.map((emoji) => options.find((option) => option.emoji === emoji)?.name).filter(Boolean));
   const normalizedQuery = normalizedSearch(query);
-  const matches = itemEmojiOptions.filter((option) => {
+  const matches = options.filter((option) => {
     const normalizedName = normalizedSearch(option.name);
     return normalizedName.includes(normalizedQuery) && !selectedKnown.has(option.name);
-  }).slice(0, normalizedQuery || picker.dataset.showAll === 'true' ? itemEmojiOptions.length : 8);
+  }).slice(0, normalizedQuery || picker.dataset.showAll === 'true' ? options.length : 8);
   const suggestions = picker.querySelector('.emoji-suggestions');
   suggestions.innerHTML = matches.map((option) => `<button type="button" class="emoji-suggestion" role="option" data-select-emoji="${escapeHtml(option.emoji)}"><span>${escapeHtml(option.emoji)}</span><strong>${escapeHtml(option.name)}</strong></button>`).join('');
   suggestions.hidden = !matches.length || (!normalizedQuery && picker.dataset.showAll !== 'true');
@@ -1091,6 +1100,35 @@ document.querySelector('#app').addEventListener('click', (event) => {
     const picker = target.closest('.emoji-picker');
     picker.dataset.showAll = picker.dataset.showAll === 'true' ? 'false' : 'true';
     updateEmojiPicker(picker, parseItemEmojis(picker.querySelector('input[name="emojis"]').value), picker.querySelector('#emoji-search').value);
+    return;
+  }
+  if (target.hasAttribute('data-toggle-custom-emoji')) {
+    const form = target.closest('.emoji-picker').querySelector('[data-emoji-create]');
+    form.hidden = !form.hidden;
+    if (!form.hidden) form.querySelector('[name="emojiSymbol"]').focus();
+    return;
+  }
+  if (target.hasAttribute('data-save-custom-emoji')) {
+    const picker = target.closest('.emoji-picker');
+    const form = picker.querySelector('[data-emoji-create]');
+    const emoji = form.querySelector('[name="emojiSymbol"]').value.trim();
+    const name = form.querySelector('[name="emojiName"]').value.trim();
+    const segments = typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(emoji)].map((part) => part.segment) : Array.from(emoji);
+    if (segments.length !== 1 || !/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(emoji) || !name) {
+      showToast('Informe um emoji e um texto para busca.', true);
+      return;
+    }
+    if (allItemEmojiOptions().some((option) => option.emoji === emoji)) {
+      showToast('Esse emoji já está cadastrado.', true);
+      return;
+    }
+    data.customEmojiOptions.push({ emoji, name });
+    persist();
+    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
+    selected.push(emoji);
+    updateEmojiSelection(picker, selected);
+    form.hidden = true;
+    showToast('Emoji cadastrado e selecionado.');
     return;
   }
   if (target.dataset.selectEmoji) {
