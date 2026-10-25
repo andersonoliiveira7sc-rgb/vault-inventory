@@ -221,7 +221,7 @@ function renderEmojiPicker(selected) {
     const option = knownOptions.find((entry) => entry.emoji === emoji);
     return `<span class="emoji-chip" title="${escapeHtml(option?.name ?? 'Emoji personalizado')}"><span>${escapeHtml(emoji)}</span><button type="button" data-remove-emoji="${index}" aria-label="Remover ${escapeHtml(option?.name ?? 'emoji')}">×</button></span>`;
   }).join('');
-  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Digite Summer, Gold..." aria-label="Pesquisar emojis"><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(''))}"></div>`;
+  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Pesquise ou escolha um emoji..." aria-label="Pesquisar emojis"><button type="button" class="emoji-browse-button" data-toggle-emoji-list aria-expanded="false">Ver todos os emojis</button><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(''))}"></div>`;
 }
 
 function updateEmojiPicker(picker, selected, query = '') {
@@ -230,10 +230,15 @@ function updateEmojiPicker(picker, selected, query = '') {
   const matches = itemEmojiOptions.filter((option) => {
     const normalizedName = normalizedSearch(option.name);
     return normalizedName.includes(normalizedQuery) && !selectedKnown.has(option.name);
-  }).slice(0, 8);
+  }).slice(0, normalizedQuery || picker.dataset.showAll === 'true' ? itemEmojiOptions.length : 8);
   const suggestions = picker.querySelector('.emoji-suggestions');
   suggestions.innerHTML = matches.map((option) => `<button type="button" class="emoji-suggestion" role="option" data-select-emoji="${escapeHtml(option.emoji)}"><span>${escapeHtml(option.emoji)}</span><strong>${escapeHtml(option.name)}</strong></button>`).join('');
-  suggestions.hidden = !matches.length || !normalizedQuery;
+  suggestions.hidden = !matches.length || (!normalizedQuery && picker.dataset.showAll !== 'true');
+  const browseButton = picker.querySelector('[data-toggle-emoji-list]');
+  if (browseButton) {
+    browseButton.textContent = picker.dataset.showAll === 'true' ? 'Ocultar opções' : 'Ver todos os emojis';
+    browseButton.setAttribute('aria-expanded', String(picker.dataset.showAll === 'true'));
+  }
 }
 
 function updateEmojiSelection(picker, selected) {
@@ -627,7 +632,7 @@ function renderItemAccountGroup(key, group) {
   const rebirthLabel = group.customCategory || rebirth?.label || 'Rebirth n\u00e3o informado';
   const deleteButton = `<button type="button" class="icon-button item-account-delete-button" data-delete-item-account="${escapeHtml(group.itemAccountId ?? key)}" aria-label="Excluir conta" title="Excluir conta e itens">${icon('trash')}</button>`;
   const emptyMessage = expanded && !group.items.length ? '<li class="item-account-empty">Nenhum item cadastrado nesta conta.</li>' : '';
-  return `<article class="item-account-card"><div class="item-account-rebirth">${escapeHtml(rebirthLabel)}</div><header class="item-account-header"><div class="item-account-identity"><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3></div><div class="item-account-details"><div class="item-account-password"><span>Senha</span><strong>${passwordVisible ? escapeHtml(group.password || 'N&atilde;o informada') : '&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;'}</strong><button type="button" class="password-toggle" data-reveal-item-password="${escapeHtml(key)}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${email}${note}</div><div class="item-account-controls"><button type="button" class="secondary-button item-add-button" data-add-item-account="${escapeHtml(key)}">${icon('plus')} Adicionar item</button><button type="button" class="secondary-button item-expand-button" data-toggle-item-account="${escapeHtml(key)}" aria-expanded="${expanded}">${expanded ? 'Recolher' : 'Expandir'} ${icon('chevron')}</button>${deleteButton}</div></header>${rows ? rows.replace('<ul class="item-account-items">', `<ul class="item-account-items">${emptyMessage}`) : ''}</article>`;
+  return `<article class="item-account-card"><div class="item-account-rebirth">${escapeHtml(rebirthLabel)}</div><header class="item-account-header"><div class="item-account-identity"><span class="item-account-caption">CONTA</span><h3>${escapeHtml(group.nick)}</h3><div class="item-account-password"><span>Senha</span><strong>${passwordVisible ? escapeHtml(group.password || 'N&atilde;o informada') : '&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;'}</strong><button type="button" class="password-toggle" data-reveal-item-password="${escapeHtml(key)}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div></div><div class="item-account-details">${email}${note}</div><div class="item-account-controls"><button type="button" class="secondary-button item-add-button" data-add-item-account="${escapeHtml(key)}">${icon('plus')} Adicionar item</button><button type="button" class="secondary-button item-expand-button" data-toggle-item-account="${escapeHtml(key)}" aria-expanded="${expanded}">${expanded ? 'Recolher' : 'Expandir'} ${icon('chevron')}</button>${deleteButton}</div></header>${rows ? rows.replace('<ul class="item-account-items">', `<ul class="item-account-items">${emptyMessage}`) : ''}</article>`;
 }
 
 function renderItems() {
@@ -1082,6 +1087,12 @@ document.querySelector('#app').addEventListener('click', (event) => {
     });
     return;
   }
+  if (target.hasAttribute('data-toggle-emoji-list')) {
+    const picker = target.closest('.emoji-picker');
+    picker.dataset.showAll = picker.dataset.showAll === 'true' ? 'false' : 'true';
+    updateEmojiPicker(picker, parseItemEmojis(picker.querySelector('input[name="emojis"]').value), picker.querySelector('#emoji-search').value);
+    return;
+  }
   if (target.dataset.selectEmoji) {
     const picker = target.closest('.emoji-picker');
     const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
@@ -1255,6 +1266,7 @@ document.querySelector('#app').addEventListener('input', (event) => {
   }
   if (event.target.id === 'emoji-search') {
     const picker = event.target.closest('.emoji-picker');
+    picker.dataset.showAll = 'false';
     const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
     const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
     const graphemes = segmenter ? [...segmenter.segment(event.target.value)].map((part) => part.segment) : Array.from(event.target.value);
