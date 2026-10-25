@@ -285,16 +285,6 @@ function hasPublicationColor(status) {
   return publicationOptions.some((option) => option.value === status);
 }
 
-function itemsForAccount(account) {
-  const nick = normalizeSearchText(account.nick ?? account.name ?? '');
-  return data.items.filter((item) => item.accountId === account.id || (!item.accountId && nick && normalizeSearchText(itemAccountNick(item)) === nick));
-}
-
-function unpublishedItemsForAccounts(accounts) {
-  const itemIds = new Set(accounts.flatMap((account) => itemsForAccount(account).map((item) => item.id)));
-  return data.items.filter((item) => itemIds.has(item.id) && !hasPublicationColor(item.publicationStatus)).length;
-}
-
 function dashboardStockItems() {
   return data.items.filter((item) => {
     const account = accountFor(item);
@@ -611,8 +601,8 @@ function renderAccounts() {
   const customCategoryCards = visibleCustomCategories.map((category) => {
     const categoryAccounts = data.accounts.filter((account) => account.customCategory === category);
     const count = categoryAccounts.length;
-    const unpublishedItems = unpublishedItemsForAccounts(categoryAccounts);
-    return `<article class="custom-category-card"><button type="button" class="rebirth-option-card custom-category-open" data-open-account-category="${escapeHtml(category)}" data-category-page="${page}"><span class="rebirth-option-label">${escapeHtml(category)}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta' : 'contas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedItems}</strong> ${unpublishedItems === 1 ? 'item' : 'itens'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button><button type="button" class="icon-button custom-category-delete" data-delete-account-category="${escapeHtml(category)}" aria-label="Remover categoria ${escapeHtml(category)}" title="Remover categoria">${icon('trash')}</button></article>`;
+    const unpublishedAccounts = categoryAccounts.filter((account) => !hasPublicationColor(account.publicationStatus)).length;
+    return `<article class="custom-category-card"><button type="button" class="rebirth-option-card custom-category-open" data-open-account-category="${escapeHtml(category)}" data-category-page="${page}"><span class="rebirth-option-label">${escapeHtml(category)}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta' : 'contas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button><button type="button" class="icon-button custom-category-delete" data-delete-account-category="${escapeHtml(category)}" aria-label="Remover categoria ${escapeHtml(category)}" title="Remover categoria">${icon('trash')}</button></article>`;
   }).join('');
   const categoryManager = `<section class="custom-category-manager"><div><h2>Categorias personalizadas</h2><p>Crie grupos adicionais sem alterar os Rebirths.</p></div><div class="custom-category-create"><label for="new-account-category">Nova categoria</label><div><input id="new-account-category" type="text" placeholder="Ex.: Contas especiais"><button type="button" class="secondary-button" data-add-account-category>${icon('plus')} Criar categoria</button></div></div></section>`;
   if (page === 'accounts-items' || page === 'items-rebirth') {
@@ -627,8 +617,8 @@ function renderAccounts() {
     <section class="rebirth-options-grid">${rebirthOptions.map((option) => {
       const categoryAccounts = accounts.filter((account) => Number(account.categoryRebirth) === option.value);
       const count = categoryAccounts.length;
-      const unpublishedItems = unpublishedItemsForAccounts(categoryAccounts);
-      return `<button class="rebirth-option-card" data-rebirth-category="${option.value}"><span class="rebirth-option-label">${option.label}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta cadastrada' : 'contas cadastradas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedItems}</strong> ${unpublishedItems === 1 ? 'item' : 'itens'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>`;
+      const unpublishedAccounts = categoryAccounts.filter((account) => !hasPublicationColor(account.publicationStatus)).length;
+      return `<button class="rebirth-option-card" data-rebirth-category="${option.value}"><span class="rebirth-option-label">${option.label}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta cadastrada' : 'contas cadastradas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>`;
     }).join('')}</section>${renderProfitPanels()}` :
     `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${groupedAccounts.length} conta${groupedAccounts.length === 1 ? '' : 's'} · ${escapeHtml(accountTitle ?? '')}</span>${groupedAccounts.length ? `<button class="secondary-button" data-action="add-account" ${bulkAccountAction}>${icon('plus')} Nova conta</button>` : ''}</div>
     ${groupedAccounts.length ? `<section class="account-grid">${groupedAccounts.map((account) => {
