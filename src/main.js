@@ -771,17 +771,31 @@ function openModal(kind, id = null, options = {}) {
 }
 
 function deleteRecord(kind, id) {
+  let confirmationMessage;
   if (kind === 'item-account') {
     const savedAccount = data.itemAccounts.find((account) => account.id === id);
     const groupKey = savedAccount ? itemAccountGroupKey(savedAccount) : id;
     const linkedItems = data.items.filter((item) => (savedAccount && item.itemAccountId === savedAccount.id) || itemAccountGroupKey(item) === groupKey);
-    if (linkedItems.length && !window.confirm(`Excluir esta conta e seus ${linkedItems.length} item(ns)?`)) return;
+    confirmationMessage = `Excluir a conta de itens "${savedAccount?.nick ?? 'Conta'}" e seus ${linkedItems.length} item(ns)?`;
+  } else if (kind === 'account') {
+    const account = data.accounts.find((record) => record.id === id);
+    const linkedItems = data.items.filter((item) => item.accountId === id);
+    confirmationMessage = `Excluir a conta "${account?.nick ?? account?.name ?? 'Conta'}" e seus ${linkedItems.length} item(ns) vinculados?`;
+  } else {
+    const item = data.items.find((record) => record.id === id);
+    confirmationMessage = `Excluir o item "${item?.name ?? 'Item'}"?`;
+  }
+  if (!window.confirm(`${confirmationMessage}\n\nEsta ação não pode ser desfeita.`)) return;
+
+  if (kind === 'item-account') {
+    const savedAccount = data.itemAccounts.find((account) => account.id === id);
+    const groupKey = savedAccount ? itemAccountGroupKey(savedAccount) : id;
+    const linkedItems = data.items.filter((item) => (savedAccount && item.itemAccountId === savedAccount.id) || itemAccountGroupKey(item) === groupKey);
     data.items = data.items.filter((item) => !linkedItems.includes(item));
     data.itemAccounts = data.itemAccounts.filter((account) => account.id !== savedAccount?.id && itemAccountGroupKey(account) !== groupKey);
     addHistory('Conta de itens removida', `${savedAccount?.nick ?? 'Conta'} · ${linkedItems.length} item(ns) removido(s)`, 'account');
   } else if (kind === 'account') {
     const linkedItems = data.items.filter((item) => item.accountId === id);
-    if (linkedItems.length && !window.confirm(`Esta conta possui ${linkedItems.length} item(ns). Excluir a conta e os itens vinculados?`)) return;
     const account = data.accounts.find((record) => record.id === id);
     data.items = data.items.filter((item) => item.accountId !== id);
     data.accounts = data.accounts.filter((record) => record.id !== id);
