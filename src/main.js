@@ -55,6 +55,7 @@ const sampleData = {
   accountCategories: [],
   items: [],
   customEmojiOptions: [],
+  rebirthAccountNotesClearedV1: false,
   history: [],
   profitPanels: Array.from({ length: 2 }, () => ({
     title: 'Título editável',
@@ -77,6 +78,7 @@ function loadData() {
     parsed.customEmojiOptions = Array.isArray(parsed.customEmojiOptions)
       ? parsed.customEmojiOptions.filter((option) => option && typeof option.emoji === 'string' && typeof option.name === 'string').map((option) => ({ emoji: option.emoji, name: option.name.trim() })).filter((option) => option.emoji && option.name)
       : [];
+    parsed.rebirthAccountNotesClearedV1 = parsed.rebirthAccountNotesClearedV1 === true;
     parsed.profitPanels = Array.from({ length: 2 }, (_, panelIndex) => {
       const savedPanel = parsed.profitPanels?.[panelIndex] ?? sampleData.profitPanels[panelIndex];
       return {
@@ -252,6 +254,11 @@ async function activateSession(session) {
       data = loadData();
     }
     cloudReady = true;
+    if (!data.rebirthAccountNotesClearedV1) {
+      data.accounts = data.accounts.map((account) => isRebirthItemsAccount(account) && account.note ? { ...account, note: '' } : account);
+      data.rebirthAccountNotesClearedV1 = true;
+      persist();
+    }
     authMessage = '';
     render();
     subscribeToInventory(currentUser.id);
