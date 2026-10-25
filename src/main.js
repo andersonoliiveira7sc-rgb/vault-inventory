@@ -144,22 +144,22 @@ function accountFor(item) {
 
 function itemAccountNick(item) {
   const account = accountFor(item);
-  return item.accountNick ?? account?.nick ?? account?.name ?? 'Conta sem nick';
+  return item.accountNick ?? item.nick ?? account?.nick ?? account?.name ?? 'Conta sem nick';
 }
 
 function itemAccountPassword(item) {
   const account = accountFor(item);
-  return item.accountPassword ?? account?.password ?? '';
+  return item.accountPassword ?? item.password ?? account?.password ?? '';
 }
 
 function itemAccountEmail(item) {
   const account = accountFor(item);
-  return item.accountEmail ?? account?.email ?? '';
+  return item.accountEmail ?? item.email ?? account?.email ?? '';
 }
 
 function itemAccountNote(item) {
   const account = accountFor(item);
-  return item.accountNote ?? account?.note ?? '';
+  return item.accountNote ?? item.note ?? account?.note ?? '';
 }
 
 function itemAccountCustomCategory(item) {
@@ -169,7 +169,7 @@ function itemAccountCustomCategory(item) {
 
 function itemAccountRebirth(item) {
   const account = accountFor(item);
-  const rebirth = Number(item.categoryRebirth ?? account?.categoryRebirth);
+  const rebirth = Number(item.categoryRebirth ?? item.rebirth ?? account?.categoryRebirth);
   return Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : '';
 }
 
