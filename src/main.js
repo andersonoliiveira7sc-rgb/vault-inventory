@@ -627,8 +627,8 @@ function renderAccounts() {
     <section class="rebirth-options-grid">${rebirthOptions.map((option) => {
       const categoryAccounts = accounts.filter((account) => Number(account.categoryRebirth) === option.value);
       const count = categoryAccounts.length;
-      const unpublishedAccounts = categoryAccounts.filter((account) => !hasPublicationColor(account.publicationStatus)).length;
-      return `<button class="rebirth-option-card" data-rebirth-category="${option.value}"><span class="rebirth-option-label">${option.label}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta cadastrada' : 'contas cadastradas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>`;
+      const unpublishedItems = unpublishedItemsForAccounts(categoryAccounts);
+      return `<button class="rebirth-option-card" data-rebirth-category="${option.value}"><span class="rebirth-option-label">${option.label}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta cadastrada' : 'contas cadastradas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedItems}</strong> ${unpublishedItems === 1 ? 'item' : 'itens'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>`;
     }).join('')}</section>${renderProfitPanels()}` :
     `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${groupedAccounts.length} conta${groupedAccounts.length === 1 ? '' : 's'} · ${escapeHtml(accountTitle ?? '')}</span>${groupedAccounts.length ? `<button class="secondary-button" data-action="add-account" ${bulkAccountAction}>${icon('plus')} Nova conta</button>` : ''}</div>
     ${groupedAccounts.length ? `<section class="account-grid">${groupedAccounts.map((account) => {
