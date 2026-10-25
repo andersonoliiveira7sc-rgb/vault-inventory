@@ -140,7 +140,6 @@ const expandedItemAccounts = new Set();
 let itemAccountGroups = new Map();
 let currentUser = null;
 let cloudReady = false;
-let authMode = 'login';
 let authMessage = '';
 let syncTimer = null;
 let activationTask = null;
@@ -189,11 +188,11 @@ function subscribeToInventory(userId) {
 
 function renderAuthPage(isLoading = false) {
   const configured = Boolean(supabase);
-  const title = isLoading ? 'Carregando inventário' : authMode === 'signup' ? 'Criar acesso' : 'Entrar no Estoque Brainrots';
+  const title = isLoading ? 'Carregando inventário' : 'Entrar no Estoque Brainrots';
   const setupMessage = !configured
     ? 'A conexão com o Supabase ainda não está configurada. Adicione VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY às variáveis do projeto.'
     : authMessage;
-  document.querySelector('#app').innerHTML = `<main class="auth-screen"><section class="auth-card"><div class="eyebrow"><span class="live-dot"></span> ESTOQUE BRAINROTS</div><h1>${title}</h1>${isLoading ? '<p>Buscando seus dados na nuvem...</p>' : `<p>Acesse seu inventário de qualquer dispositivo.</p>${setupMessage ? `<div class="auth-message" role="alert">${escapeHtml(setupMessage)}</div>` : ''}${configured ? `<form id="auth-form"><label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="voce@exemplo.com"></label><label>Senha<input name="password" type="password" autocomplete="${authMode === 'signup' ? 'new-password' : 'current-password'}" minlength="8" required placeholder="Mínimo de 8 caracteres"></label><button class="button button-primary" type="submit">${authMode === 'signup' ? 'Criar conta' : 'Entrar'}</button></form><button type="button" class="auth-mode-toggle" data-auth-mode>${authMode === 'signup' ? 'Já tem acesso? Entrar' : 'Primeiro acesso? Criar uma conta'}</button>` : ''}`}<small>Seus dados ficam associados ao seu usuário e sincronizados entre dispositivos.</small></section></main>`;
+  document.querySelector('#app').innerHTML = `<main class="auth-screen"><section class="auth-card"><div class="eyebrow"><span class="live-dot"></span> ESTOQUE BRAINROTS</div><h1>${title}</h1>${isLoading ? '<p>Buscando inventário na nuvem...</p>' : `<p>Acesse seu inventário pessoal.</p>${setupMessage ? `<div class="auth-message" role="alert">${escapeHtml(setupMessage)}</div>` : ''}${configured ? `<form id="auth-form"><label>E-mail<input name="email" type="email" autocomplete="username" required placeholder="voce@exemplo.com"></label><label>Senha<input name="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></label><button class="button button-primary" type="submit">Entrar</button></form>` : ''}`}<small>Somente o usuário autorizado pode acessar este inventário.</small></section></main>`;
 }
 
 async function activateSession(session) {
@@ -1183,12 +1182,6 @@ async function importSpreadsheet(file) {
 document.querySelector('#app').addEventListener('click', (event) => {
   const target = event.target.closest('button, a, [data-close-modal]');
   if (!target) return;
-  if (target.hasAttribute('data-auth-mode')) {
-    authMode = authMode === 'login' ? 'signup' : 'login';
-    authMessage = '';
-    renderAuthPage();
-    return;
-  }
   if (target.hasAttribute('data-sign-out')) {
     if (supabase) {
       clearTimeout(syncTimer);
@@ -1459,15 +1452,10 @@ document.querySelector('#app').addEventListener('submit', (event) => {
     submitButton.disabled = true;
     submitButton.textContent = 'Aguarde...';
     (async () => {
-      const result = authMode === 'signup'
-        ? await supabase.auth.signUp({ email, password })
-        : await supabase.auth.signInWithPassword({ email, password });
+      const result = await supabase.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
       if (result.data.session) {
         await activateSession(result.data.session);
-      } else {
-        authMessage = 'Conta criada. Confirme seu e-mail pelo link enviado e depois entre.';
-        renderAuthPage();
       }
     })().catch((error) => {
       console.error('Falha na autenticação.', error);
