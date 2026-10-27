@@ -826,7 +826,7 @@ function renderItems() {
   }
   const accountCards = [...groups.entries()].sort(([, left], [, right]) => Math.max(0, ...right.items.map(itemSortValue)) - Math.max(0, ...left.items.map(itemSortValue))).map(([key, group]) => renderItemAccountGroup(key, group)).join('');
   const emptyState = `<div class="empty-state">${icon('box')}<strong>${searchTerm ? 'Nenhum item encontrado' : 'Nenhum item cadastrado'}</strong><span>${searchTerm ? 'Tente outro termo ou limpe a pesquisa.' : 'Adicione um item sem precisar cadastrar a conta na aba Contas.'}</span>${!searchTerm ? `<button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button>` : ''}</div>`;
-  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEUS ITENS</div><h1>Brainrots</h1><p>Cadastre cada item junto do nick e da senha da conta correspondente.</p></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
+  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEUS ITENS</div><h1>Brainrots</h1></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
     <section class="panel full-table-panel"><div class="panel-heading"><div><h2>Itens cadastrados</h2><p>${items.length} item(ns) em ${groups.size} conta(s)</p></div></div>
       ${groups.size ? `<div class="item-account-list">${accountCards}</div>` : emptyState}
     </section>`;
