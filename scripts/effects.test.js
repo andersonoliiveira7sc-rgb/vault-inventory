@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import handler from '../api/effects.js';
+import { buildEffectCatalog, parseTraitModule, syncCatalog } from './sync-effects.js';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const catalog = JSON.parse(await readFile(join(root, 'public/effects.json'), 'utf8'));
+const syncStatus = JSON.parse(await readFile(join(root, 'public/effects-sync-status.json'), 'utf8'));
+
+function apiGet(query) {
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; return this; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+  };
+  handler({ method: 'GET', query }, response);
+  return response;
+}
+
+test('the synchronized catalog covers every top-level tab and seasonal subcategory', () => {
+  const categories = new Set(catalog.effects.flatMap((effect) => effect.categories));
+  assert.ok(catalog.effects.length >= 100);
+  for (const category of ['OG', 'AA Exclusive', 'Rituals', 'Country', 'Weather']) assert.ok(categories.has(category), `missing ${category}`);
+  for (const season of ['Christmas', 'Halloween', 'Easter', 'Milestones', 'Eid', 'Mutation', 'Bees', 'Other']) assert.ok(categories.has(`Seasonal / ${season}`), `missing Seasonal / ${season}`);
+  assert.equal(new Set(catalog.effects.map((effect) => effect.id)).size, catalog.effects.length);
+});
+
+test('Paint and Strawberry use their wiki names and original image files', () => {
+  const paint = catalog.effects.find((effect) => effect.name === 'Paint');
+  const strawberry = catalog.effects.find((effect) => effect.name === 'Strawberry');
+  assert.equal(paint?.iconFile, 'Chicleteirabicicleteira.png');
+  assert.equal(strawberry?.iconFile, 'Strawberry.png');
+  for (const effect of [paint, strawberry]) {
+    assert.ok(effect?.iconUrl);
+    const url = new URL(effect.iconUrl);
+    assert.equal(url.hostname, 'static.wikia.nocookie.net');
+    assert.ok(decodeURIComponent(url.pathname).toLowerCase().includes(`/${effect.iconFile.toLowerCase()}/revision/`));
+  }
+});
+
+test('the API searches partial names case-insensitively and filters categories', () => {
+  const paint = apiGet({ q: 'paint' });
+  assert.equal(paint.statusCode, 200);
+  assert.ok(paint.body.effects.some((effect) => effect.name === 'Paint'));
+  assert.ok(paint.body.total < catalog.effects.length);
+
+  const strawberry = apiGet({ q: 'STRAWBERRY' });
+  assert.deepEqual(strawberry.body.effects.map((effect) => effect.name), ['Strawberry']);
+
+  const seasonal = apiGet({ category: 'Seasonal / Christmas' });
+  assert.ok(seasonal.body.effects.length > 0);
+  assert.ok(seasonal.body.effects.every((effect) => effect.categories.includes('Seasonal / Christmas')));
+});
+
+test('missing original icons are reported without substituting another image', () => {
+  assert.equal(syncStatus.status, 'success');
+  assert.equal(syncStatus.effectCount, catalog.effects.length);
+  const missingIds = new Set(syncStatus.missingIcons.map((entry) => entry.id));
+  for (const effect of catalog.effects.filter((entry) => !entry.iconUrl)) {
+    assert.ok(missingIds.has(effect.id));
+    assert.ok(effect.iconFile);
+  }
+  assert.equal(syncStatus.missingIconCount, missingIds.size);
+});
+
+test('a failed wiki fetch retains the last valid catalog and records the failed attempt', async () => {
+  const temporaryRoot = await mkdtemp(join(os.tmpdir(), 'effects-sync-'));
+  const publicDirectory = join(temporaryRoot, 'public');
+  await mkdir(publicDirectory, { recursive: true });
+  const oldCatalog = { source: 'test', syncedAt: '2026-01-01T00:00:00.000Z', effects: [{ id: 'old', name: 'Old', categories: ['OG'], iconUrl: null }] };
+  await writeFile(join(publicDirectory, 'effects.json'), JSON.stringify(oldCatalog));
+  try {
+    await assert.rejects(syncCatalog({
+      root: temporaryRoot,
+      now: () => '2026-01-02T00:00:00.000Z',
+      fetchPage: async () => { throw new Error('wiki unavailable'); },
+    }), /wiki unavailable/);
+    const afterFailure = JSON.parse(await readFile(join(publicDirectory, 'effects.json'), 'utf8'));
+    const failedStatus = JSON.parse(await readFile(join(publicDirectory, 'effects-sync-status.json'), 'utf8'));
+    assert.deepEqual(afterFailure, oldCatalog);
+    assert.equal(failedStatus.status, 'error');
+    assert.equal(failedStatus.lastSuccessAt, oldCatalog.syncedAt);
+  } finally {
+    await rm(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test('the official trait module parser retains its label and original image filename', () => {
+  const traits = parseTraitModule('paint = {file="Paint.png", class="paint", mult="5", label="Paint"},\n[":3"] = {file="3.png", class="cute", mult="4.5", label=":3"};');
+  assert.equal(traits.get('paint')?.name, 'Paint');
+  assert.equal(traits.get('paint')?.file, 'Paint.png');
+  assert.equal(traits.get(':3')?.name, ':3');
+});
+
+test('duplicate trait entries across categories keep both categories and do not crash', () => {
+  const keys = ['paint', ...Array.from({ length: 49 }, (_, index) => `effect${index + 1}`)];
+  const moduleWikitext = keys.map((key) => {
+    const label = key === 'paint' ? 'Paint' : key.replace(/^./, (character) => character.toUpperCase());
+    const fileName = `${label}.png`;
+    return `${key} = {file="${fileName}", class="${key}", mult="1", label="${label}"};`;
+  }).join('\n');
+  const categoryWikitexts = new Map([
+    ['Traits/OG', keys.map((key) => `{{TraitsRow\n|trait = ${key}\n}}`).join('\n')],
+    ['Traits/AA Exclusive', keys.map((key) => `{{TraitsRow\n|trait = ${key}\n}}`).join('\n')],
+    ['Traits/Rituals', keys.map((key) => `{{TraitsRow\n|trait = ${key}\n}}`).join('\n')],
+    ['Traits/Country', keys.map((key) => `{{TraitsRow\n|trait = ${key}\n}}`).join('\n')],
+  ]);
+  const imageUrls = new Map(keys.map((key) => {
+    const label = key === 'paint' ? 'Paint' : key.replace(/^./, (character) => character.toUpperCase());
+    const fileName = `${label}.png`;
+    return [fileName.toLocaleLowerCase('en-US'), `https://static.wikia.nocookie.net/test/${fileName}/revision/latest`];
+  }));
+  const catalog = buildEffectCatalog({
+    rootWikitext: '<tabber>\nOG=\n{{:Traits/OG}}\n|-|\nAA Exclusive=\n{{:Traits/AA Exclusive}}\n|-|\nRituals=\n{{:Traits/Rituals}}\n|-|\nCountry=\n{{:Traits/Country}}\n</tabber>',
+    moduleWikitext,
+    categoryWikitexts,
+    imageUrls,
+  });
+  const paint = catalog.effects.find((effect) => effect.name === 'Paint');
+  assert.ok(paint);
+  assert.deepEqual(paint.categories, ['OG', 'AA Exclusive', 'Rituals', 'Country']);
+  assert.deepEqual(paint.sourcePages, ['Traits/OG', 'Traits/AA Exclusive', 'Traits/Rituals', 'Traits/Country']);
+});
