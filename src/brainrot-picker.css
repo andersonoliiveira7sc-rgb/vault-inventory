@@ -334,8 +334,7 @@
   text-transform: uppercase;
 }
 
-.modifier-suggestions .effect-image-slot,
-.modifier-suggestions .effect-image-slot.effect-icon-small {
+.modifier-suggestions .modifier-search-icon {
   box-sizing: border-box;
   flex: 0 0 32px;
   width: 32px;
@@ -345,8 +344,8 @@
   border-radius: 5px;
 }
 
-.modifier-suggestions .effect-icon-image,
-.modifier-suggestions .effect-icon-unavailable {
+.modifier-suggestions .modifier-search-icon .effect-icon-image,
+.modifier-suggestions .modifier-search-icon .effect-icon-unavailable {
   box-sizing: border-box;
   width: 100%;
   height: 100%;

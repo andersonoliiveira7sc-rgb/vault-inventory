@@ -368,10 +368,17 @@ function brainrotPreviewImageUrl(brainrot) {
 
 function effectImageMarkup(effect, className = '') {
   const iconUrl = safeEffectIconUrl(effect.iconUrl);
+  const isModifierSuggestionIcon = className === 'modifier-search-icon';
+  const slotStyle = isModifierSuggestionIcon
+    ? ' style="box-sizing:border-box;flex:0 0 32px;width:32px;height:32px;max-width:32px;max-height:32px"'
+    : '';
+  const imageStyle = isModifierSuggestionIcon
+    ? ' style="display:block;box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"'
+    : '';
   const image = iconUrl
-    ? `<img class="effect-icon-image" src="${escapeHtml(iconUrl)}" alt="" loading="lazy" decoding="async"><span class="effect-icon-unavailable" hidden aria-label="Ícone indisponível">?</span>`
+    ? `<img class="effect-icon-image" src="${escapeHtml(iconUrl)}" alt="" loading="lazy" decoding="async"${imageStyle}><span class="effect-icon-unavailable" hidden aria-label="Ícone indisponível">?</span>`
     : '<span class="effect-icon-unavailable" aria-label="Ícone indisponível">?</span>';
-  return `<span class="effect-image-slot ${className}" title="${escapeHtml(effect.iconUrl ? effect.name : `${effect.name} — ícone indisponível`)}">${image}</span>`;
+  return `<span class="effect-image-slot ${className}"${slotStyle} title="${escapeHtml(effect.iconUrl ? effect.name : `${effect.name} — ícone indisponível`)}">${image}</span>`;
 }
 
 function selectedModifiers(effects, mutations, order = []) {
@@ -504,7 +511,9 @@ function updateModifierPicker(picker, query = '') {
   const suggestions = picker.querySelector('.modifier-suggestions');
   if (matches.length) {
     suggestions.innerHTML = matches.map(({ type, entry }) => {
-      const image = type === 'mutation' ? mutationImageMarkup(entry) : effectImageMarkup(entry, 'effect-icon-small');
+      const image = type === 'mutation'
+        ? effectImageMarkup({ ...entry, iconUrl: entry.iconUrl ?? entry.imageUrl }, 'modifier-search-icon')
+        : effectImageMarkup(entry, 'modifier-search-icon');
       const detail = type === 'mutation'
         ? `${entry.category} · ${entry.multiplierRaw || `X${entry.multiplier}`}`
         : (entry.categories ?? []).join(' · ');
