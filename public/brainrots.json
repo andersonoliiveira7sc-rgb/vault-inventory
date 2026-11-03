@@ -1,0 +1,58 @@
+{
+  "source": "stealabrainrot.fandom.com/wiki/Brainrots",
+  "syncedAt": "2026-11-02T00:00:00.000Z",
+  "brainrots": [
+    {
+      "id": "brainrot:garama-and-madundung",
+      "name": "GARAMA AND MADUNDUNG",
+      "category": "OG",
+      "income": 50000000,
+      "incomeRaw": "$50M/s",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabrainrot/images/3/3b/GARAMA_AND_MADUNDUNG.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Brainrots",
+      "sourcePage": "Brainrots",
+      "rarity": "OG",
+      "available": true,
+      "syncedAt": "2026-11-02T00:00:00.000Z"
+    },
+    {
+      "id": "brainrot:golden-goose",
+      "name": "Golden Goose",
+      "category": "Rare",
+      "income": 1200000,
+      "incomeRaw": "$1.2M/s",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabrainrot/images/0/0d/GoldenGoose.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Brainrots",
+      "sourcePage": "Brainrots",
+      "rarity": "Rare",
+      "available": true,
+      "syncedAt": "2026-11-02T00:00:00.000Z"
+    },
+    {
+      "id": "brainrot:neon-ninja",
+      "name": "Neon Ninja",
+      "category": "Epic",
+      "income": 2500000,
+      "incomeRaw": "$2.5M/s",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabrainrot/images/1/1a/NeonNinja.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Brainrots",
+      "sourcePage": "Brainrots",
+      "rarity": "Epic",
+      "available": true,
+      "syncedAt": "2026-11-02T00:00:00.000Z"
+    },
+    {
+      "id": "brainrot:cosmic-cow",
+      "name": "Cosmic Cow",
+      "category": "Legendary",
+      "income": 7000000,
+      "incomeRaw": "$7M/s",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabrainrot/images/7/7a/CosmicCow.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Brainrots",
+      "sourcePage": "Brainrots",
+      "rarity": "Legendary",
+      "available": true,
+      "syncedAt": "2026-11-02T00:00:00.000Z"
+    }
+  ]
+}

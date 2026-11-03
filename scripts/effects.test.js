@@ -6,6 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/effects.js';
 import { buildEffectCatalog, parseTraitModule, syncCatalog } from './sync-effects.js';
+import { calculateItemIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'public/effects.json'), 'utf8'));
@@ -125,4 +126,11 @@ test('duplicate trait entries across categories keep both categories and do not 
   assert.ok(paint);
   assert.deepEqual(paint.categories, ['OG', 'AA Exclusive', 'Rituals', 'Country']);
   assert.deepEqual(paint.sourcePages, ['Traits/OG', 'Traits/AA Exclusive', 'Traits/Rituals', 'Traits/Country']);
+});
+
+test('the income parser and calculator handle wiki shorthand values', () => {
+  assert.equal(parseIncomeValue('$50M/s'), 50000000);
+  assert.equal(parseIncomeValue('$1.2B/s'), 1200000000);
+  assert.equal(calculateItemIncome({ brainrotIncome: 50000000, effects: [{ multiplier: 1.5 }], mutations: [{ multiplier: 2 }] }), 150000000);
+  assert.equal(formatIncomeValue(150000000), '$150.00M/s');
 });

@@ -1,5 +1,7 @@
 import readXlsxFile from 'read-excel-file/browser';
 import { createClient } from '@supabase/supabase-js';
+import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatIncomeValue, normalizeCatalogText } from './brainrot-catalog.js';
+import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection, snapshotEffect } from './effects.js';
 import './style.css';
 
 const STORAGE_KEY = 'vault-inventory-v1';
@@ -13,22 +15,6 @@ const publicationOptions = [
   { value: 'eldorado', emoji: '🟡', label: 'Publicada na Eldorado' },
   { value: 'both', emoji: '⚪', label: 'Publicada em ambas as plataformas' },
 ];
-const itemEmojiOptions = [
-  ['🟡', 'Gold'], ['💎', 'Diamond'], ['🌈', 'Rainbow'], ['🧁', 'Candy'], ['🩸', 'Bloodrot'],
-  ['🌋', 'Lava'], ['🌌', 'Galaxy'], ['☯️', 'Yin Yang'], ['☢️', 'Radioactive'], ['👹', 'Cursed'],
-  ['⚖️', 'Divine'], ['🤖', 'Cyber'], ['👻', 'Phantom'], ['🔮', 'Crystal'], ['🌘', 'Eclipse'],
-  ['🧟', 'Tung'], ['🌑', 'La Vacca'], ['👾', 'Glitch'], ['🌮', 'Taco'], ['🍬', 'Bubblegum'],
-  ['✨', 'Fireworks'], ['🦀', 'Crab'], ['😺', 'Nyan Cat'], ['🔥', 'Flame'], ['💣', 'Bombardiro'],
-  ['💧', 'Rain'], ['🌠', 'Starfall'], ['❄️', 'Winter'], ['🌟', 'Concert'], ['🎂', '10B Visits'],
-  ['🦈', 'Shark'], ['🎩', 'Matteo'], ['💚', 'Brazil'], ['👽', 'UFO'], ['💤', 'Sleepy'],
-  ['🐲', 'Dragon'], ['🍓', 'Strawberry'], ['🕷️', 'Spyder'], ['🚴', 'Paint'], ['🦴', 'Extinct'],
-  ['👒', 'Mexico'], ['🎓', 'Dul Dul Dul'], ['🧹', 'Witch'], ['🛶', 'Indonesia'], ['🦉', 'Meowl'],
-  ['👻', 'RIP'], ['🎃', 'Halloween'], ['🎅', 'Christmas'], ['🦌', 'Gingerbread'], ['🚽', 'Skibidi'],
-  ['🆕', "New Year '26"], ['🐈', ":3 'Mi gatito"], ['🍫', 'Chocolate'], ['🐰', 'Bunny Ears'],
-  ['🥚', 'Egg'], ['🕊️', 'Granny'], ['🎈', 'Balloon'], ['🎂', '1 Year'], ['🍔', 'Burguer'],
-  ['🕶', 'Aura Shades'], ['⚽', 'Ball'], ['🌞', 'Summer'], ['🐂', 'Bull'], ['📃', 'Job Job'],
-  ['🐝', 'Bee'], ['💸', 'Puggies'], ['🐷', 'John pork'],
-].map(([emoji, name]) => ({ emoji, name }));
 const icons = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -141,6 +127,12 @@ let selectedAccountCategory = null;
 const revealedPasswords = new Set();
 const expandedItemAccounts = new Set();
 let itemAccountGroups = new Map();
+let effectCatalog = [];
+let effectCatalogSyncStatus = null;
+let effectCatalogLoading = true;
+let effectCatalogLoadError = '';
+let brainrotCatalog = [];
+let mutationCatalog = [];
 let currentUser = null;
 let cloudReady = false;
 let authMessage = '';
@@ -345,77 +337,152 @@ function normalizedSearch(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
 }
 
-function allItemEmojiOptions() {
-  return [...new Map([...itemEmojiOptions, ...(data.customEmojiOptions ?? [])].map((option) => [option.emoji, option])).values()];
+function selectedEffectsFromValue(value = '') {
+  return parseEffectSelection(value, effectCatalog);
 }
 
-function parseItemEmojis(value = '') {
-  let remaining = String(value);
-  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-  const options = allItemEmojiOptions()
-    .sort((left, right) => right.emoji.length - left.emoji.length);
-  const selected = [];
-  while (true) {
-    remaining = remaining.replace(/^\s+/, '');
-    if (!remaining) break;
-    const next = options.find((option) => remaining.startsWith(option.emoji));
-    if (next) {
-      selected.push(next.emoji);
-      remaining = remaining.slice(next.emoji.length);
-    } else {
-      const grapheme = segmenter ? segmenter.segment(remaining)[Symbol.iterator]().next().value.segment : Array.from(remaining)[0];
-      selected.push(grapheme);
-      remaining = remaining.slice(grapheme.length);
-    }
-  }
-  return selected;
-}
-
-function renderEmojiPicker(selected) {
-  const knownOptions = allItemEmojiOptions();
-  const chips = selected.map((emoji, index) => {
-    const option = knownOptions.find((entry) => entry.emoji === emoji);
-    return `<span class="emoji-chip" title="${escapeHtml(option?.name ?? 'Emoji personalizado')}"><span>${escapeHtml(emoji)}</span><button type="button" data-remove-emoji="${index}" aria-label="Remover ${escapeHtml(option?.name ?? 'emoji')}">×</button></span>`;
-  }).join('');
-  return `<div class="emoji-picker"><div class="emoji-selected">${chips}</div><input id="emoji-search" type="text" autocomplete="off" placeholder="Pesquise ou escolha um emoji..." aria-label="Pesquisar emojis"><div class="emoji-picker-actions"><button type="button" class="emoji-browse-button" data-toggle-emoji-list aria-expanded="false">Ver todos os emojis</button><button type="button" class="emoji-browse-button" data-toggle-custom-emoji>Adicionar emoji</button></div><div class="emoji-create-form" data-emoji-create hidden><input name="emojiSymbol" maxlength="8" placeholder="Emoji" aria-label="Símbolo do emoji"><input name="emojiName" maxlength="40" placeholder="Texto de busca" aria-label="Texto para busca"><button type="button" class="secondary-button" data-save-custom-emoji>Salvar</button></div><div class="emoji-suggestions" role="listbox" hidden></div><input name="emojis" type="hidden" value="${escapeHtml(selected.join(''))}"></div>`;
-}
-
-function updateEmojiPicker(picker, selected, query = '') {
-  const options = allItemEmojiOptions();
-  const selectedKnown = new Set(selected.map((emoji) => options.find((option) => option.emoji === emoji)?.name).filter(Boolean));
-  const normalizedQuery = normalizedSearch(query);
-  const matches = options.filter((option) => {
-    const normalizedName = normalizedSearch(option.name);
-    return normalizedName.includes(normalizedQuery) && !selectedKnown.has(option.name);
-  }).slice(0, normalizedQuery || picker.dataset.showAll === 'true' ? options.length : 8);
-  const suggestions = picker.querySelector('.emoji-suggestions');
-  suggestions.innerHTML = matches.map((option) => `<button type="button" class="emoji-suggestion" role="option" data-select-emoji="${escapeHtml(option.emoji)}"><span>${escapeHtml(option.emoji)}</span><strong>${escapeHtml(option.name)}</strong></button>`).join('');
-  suggestions.hidden = !matches.length || (!normalizedQuery && picker.dataset.showAll !== 'true');
-  const browseButton = picker.querySelector('[data-toggle-emoji-list]');
-  if (browseButton) {
-    browseButton.textContent = picker.dataset.showAll === 'true' ? 'Ocultar opções' : 'Ver todos os emojis';
-    browseButton.setAttribute('aria-expanded', String(picker.dataset.showAll === 'true'));
+function safeEffectIconUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === 'static.wikia.nocookie.net' ? url.href : '';
+  } catch {
+    return '';
   }
 }
 
-function updateEmojiSelection(picker, selected) {
-  const selectedContainer = picker.querySelector('.emoji-selected');
-  const hiddenInput = picker.querySelector('input[name="emojis"]');
-  const searchInput = picker.querySelector('#emoji-search');
-  const freshPicker = document.createElement('div');
-  freshPicker.innerHTML = renderEmojiPicker(selected);
-  selectedContainer.replaceWith(freshPicker.querySelector('.emoji-selected'));
-  hiddenInput.value = selected.join('');
+function effectImageMarkup(effect, className = '') {
+  const iconUrl = safeEffectIconUrl(effect.iconUrl);
+  const image = iconUrl
+    ? `<img class="effect-icon-image" src="${escapeHtml(iconUrl)}" alt="" loading="lazy" decoding="async"><span class="effect-icon-unavailable" hidden aria-label="Ícone indisponível">?</span>`
+    : '<span class="effect-icon-unavailable" aria-label="Ícone indisponível">?</span>';
+  return `<span class="effect-image-slot ${className}" title="${escapeHtml(effect.iconUrl ? effect.name : `${effect.name} — ícone indisponível`)}">${image}</span>`;
+}
+
+function effectPickerStatusText() {
+  if (effectCatalogLoading) return 'Carregando catálogo de efeitos…';
+  if (!effectCatalog.length) return effectCatalogLoadError || 'Catálogo de efeitos indisponível.';
+  const lastSuccess = effectCatalogSyncStatus?.lastSuccessAt;
+  const formatted = lastSuccess ? new Date(lastSuccess).toLocaleString('pt-BR') : 'data não informada';
+  if (effectCatalogSyncStatus?.status === 'error') return `Falha na última sincronização; catálogo anterior de ${formatted}.`;
+  return `Catálogo sincronizado em ${formatted} · ${effectCatalog.length} efeitos.`;
+}
+
+function renderEffectChips(selected) {
+  return selected.map((effect) => `<span class="effect-chip">${effectImageMarkup(effect)}<span class="effect-chip-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories?.join(' · ') || 'Categoria indisponível')}</small></span><button type="button" data-remove-effect="${escapeHtml(effect.id)}" aria-label="Remover efeito ${escapeHtml(effect.name)}">×</button></span>`).join('');
+}
+
+function renderEffectPicker(selected) {
+  const snapshots = normalizeEffectSnapshots(selected, effectCatalog);
+  return `<div class="effect-picker" data-effect-picker><div class="effect-selected">${renderEffectChips(snapshots)}</div><input id="effect-search" type="search" autocomplete="off" placeholder="Pesquisar efeito..." aria-label="Pesquisar efeito"><div class="effect-catalog-status" role="status">${escapeHtml(effectPickerStatusText())}</div><div class="effect-suggestions" role="listbox" hidden></div><input name="effects" type="hidden" value="${escapeHtml(JSON.stringify(snapshots))}"></div>`;
+}
+
+function updateEffectPicker(picker, selected, query = '', showDefault = false) {
+  const normalizedQuery = normalizeSearchText(query);
+  const selectedIds = new Set(selected.map((effect) => effect.id));
+  const matches = effectCatalog.filter((effect) => !selectedIds.has(effect.id)
+    && (!normalizedQuery || normalizeSearchText([effect.name, ...effect.categories].join(' ')).includes(normalizedQuery)))
+    .slice(0, 10);
+  const suggestions = picker.querySelector('.effect-suggestions');
+  if (matches.length) {
+    suggestions.innerHTML = matches.map((effect) => `<button type="button" class="effect-suggestion" role="option" data-select-effect="${escapeHtml(effect.id)}">${effectImageMarkup(effect)}<span class="effect-suggestion-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories.join(' · '))}</small></span></button>`).join('');
+    suggestions.hidden = !normalizedQuery && !showDefault;
+  } else {
+    const message = effectCatalogLoading ? 'Carregando efeitos…' : normalizedQuery ? 'Nenhum efeito encontrado.' : effectCatalog.length ? 'Digite para pesquisar efeitos.' : 'O catálogo não está disponível.';
+    suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(message)}</div>`;
+    suggestions.hidden = !normalizedQuery && !showDefault;
+  }
+  const status = picker.querySelector('.effect-catalog-status');
+  status.textContent = effectPickerStatusText();
+}
+
+function updateEffectSelection(picker, selected) {
+  const snapshots = normalizeEffectSnapshots(selected, effectCatalog);
+  picker.querySelector('.effect-selected').innerHTML = renderEffectChips(snapshots);
+  picker.querySelector('input[name="effects"]').value = JSON.stringify(snapshots);
+  const searchInput = picker.querySelector('#effect-search');
   searchInput.value = '';
-  updateEmojiPicker(picker, selected);
+  updateEffectPicker(picker, snapshots);
   searchInput.focus();
 }
 
 function itemLabel(item) {
   const value = item.value ? ` [${escapeHtml(item.value)}]` : '';
-  const compactEmojis = parseItemEmojis(item.emojis).join('');
-  const emojis = compactEmojis ? ` - ${escapeHtml(compactEmojis)}` : '';
-  return `${escapeHtml(item.name)}${value}${emojis}`;
+  const effects = effectsForItem(item);
+  const totalIncome = calculateItemIncome({
+    brainrotIncome: Number(item.brainrotIncome ?? item.brainrot?.income ?? 0),
+    effects: item.effects ?? [],
+    mutations: item.mutations ?? [],
+  });
+  const brainrotDisplay = item.brainrotName ? `<span class="item-effect-inline"><span class="effect-chip-copy"><strong>${escapeHtml(item.brainrotName)}</strong><small>${escapeHtml(totalIncome ? formatIncomeValue(totalIncome) : (item.brainrotIncome ? formatIncomeValue(item.brainrotIncome) : 'Income não informado'))}</small></span></span>` : '';
+  const effectDisplay = effects.length
+    ? `<span class="item-effects-inline" aria-label="Efeitos: ${escapeHtml(effects.map((effect) => effect.name).join(', '))}">${effects.map((effect) => `<span class="item-effect-inline">${effectImageMarkup(effect)}<span>${escapeHtml(effect.name)}</span></span>`).join('')}</span>`
+    : '';
+  return `${escapeHtml(item.name)}${value}${brainrotDisplay ? `${brainrotDisplay}` : ''}${effectDisplay}`;
+}
+
+async function loadBrainrotCatalog() {
+  try {
+    const response = await fetch('/brainrots.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('Não foi possível carregar o catálogo de Brainrots.');
+    const payload = await response.json();
+    brainrotCatalog = buildBrainrotCatalog(Array.isArray(payload?.brainrots) ? payload.brainrots : []);
+  } catch (error) {
+    console.warn('Catálogo de Brainrots indisponível.', error);
+    brainrotCatalog = [];
+  }
+}
+
+async function loadMutationCatalog() {
+  try {
+    const response = await fetch('/mutations.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('Não foi possível carregar o catálogo de Mutações.');
+    const payload = await response.json();
+    mutationCatalog = buildMutationCatalog(Array.isArray(payload?.mutations) ? payload.mutations : []);
+  } catch (error) {
+    console.warn('Catálogo de mutações indisponível.', error);
+    mutationCatalog = [];
+  }
+}
+
+async function loadEffectCatalog() {
+  let cached = null;
+  try {
+    cached = JSON.parse(localStorage.getItem('vault-effects-catalog-v1') ?? 'null');
+    if (Array.isArray(cached?.effects)) {
+      effectCatalog = cached.effects;
+      effectCatalogSyncStatus = cached.syncStatus ?? null;
+    }
+  } catch {
+    cached = null;
+  }
+
+  try {
+    let payload = null;
+    const apiResponse = await fetch('/api/effects', { headers: { Accept: 'application/json' } });
+    if (apiResponse.ok) payload = await apiResponse.json();
+    if (!Array.isArray(payload?.effects)) {
+      const [catalogResponse, statusResponse] = await Promise.all([
+        fetch('/effects.json', { cache: 'no-cache' }),
+        fetch('/effects-sync-status.json', { cache: 'no-cache' }),
+      ]);
+      if (!catalogResponse.ok) throw new Error('Não foi possível carregar o catálogo local de efeitos.');
+      payload = await catalogResponse.json();
+      if (statusResponse.ok) payload.syncStatus = await statusResponse.json();
+    }
+    if (!Array.isArray(payload.effects) || payload.effects.length < 20) throw new Error('O catálogo de efeitos está incompleto.');
+    effectCatalog = payload.effects.filter((effect) => effect && typeof effect.id === 'string' && typeof effect.name === 'string');
+    effectCatalogSyncStatus = payload.syncStatus ?? null;
+    effectCatalogLoadError = '';
+    localStorage.setItem('vault-effects-catalog-v1', JSON.stringify({ effects: effectCatalog, syncStatus: effectCatalogSyncStatus }));
+  } catch (error) {
+    effectCatalogLoadError = error.message || 'Não foi possível carregar o catálogo de efeitos.';
+    if (!effectCatalog.length && Array.isArray(cached?.effects)) effectCatalog = cached.effects;
+  } finally {
+    effectCatalogLoading = false;
+    const picker = document.querySelector('.effect-picker');
+    if (picker) updateEffectPicker(picker, selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value), picker.querySelector('#effect-search').value);
+    else if (currentUser && cloudReady) render();
+  }
 }
 
 function rebirthLabel(account) {
@@ -492,14 +559,89 @@ function filteredItems() {
   return data.items.filter((item) => {
     const account = accountFor(item);
     const value = String(item.value ?? '').trim();
-    const emojis = parseItemEmojis(item.emojis).join('');
-    const searchableText = [item.name, value ? `[${value}]` : '', emojis ? `- ${emojis}` : '', item.accountNick, item.accountEmail, item.accountNote, account?.name, account?.email, account?.game, rebirthLabel(account ?? {})].join(' ');
+    const effectText = effectsForItem(item).flatMap((effect) => [effect.name, ...effect.categories]).join(' ');
+    const searchableText = [item.name, value ? `[${value}]` : '', effectText, item.accountNick, item.accountEmail, item.accountNote, account?.name, account?.email, account?.game, rebirthLabel(account ?? {})].join(' ');
     return normalizeSearchText(searchableText).includes(query);
   });
 }
 
 function normalizeSearchText(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
+}
+
+function selectedBrainrotFromValue(value = '') {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value);
+    if (parsed && typeof parsed === 'object' && parsed.id) return brainrotCatalog.find((entry) => entry.id === parsed.id) ?? parsed;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function selectedMutationsFromValue(value = '') {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((entry) => entry && entry.id) : [];
+  } catch {
+    return [];
+  }
+}
+
+function renderBrainrotPicker(selected) {
+  const current = selected || selectedBrainrotFromValue(document.querySelector('[data-brainrot-picker] input[name="brainrot"]')?.value || '');
+  const item = current && typeof current === 'object' ? current : brainrotCatalog.find((entry) => entry.id === current) ?? null;
+  return `<div class="brainrot-picker" data-brainrot-picker>
+    <div class="effect-selected">${item ? `<span class="effect-chip">${item.imageUrl ? `<img class="effect-icon-image" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" decoding="async">` : '<span class="effect-icon-unavailable" aria-label="Ícone indisponível">?</span>'}<span class="effect-chip-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.category || item.rarity || 'Categoria não informada')}</small></span></span>` : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem Brainrot selecionado</strong><small>Pesquise por nome ou categoria</small></span></span>'}</div>
+    <input id="brainrot-search" type="search" autocomplete="off" placeholder="Pesquisar Brainrot..." aria-label="Pesquisar Brainrot">
+    <div class="effect-suggestions brainrot-suggestions" role="listbox" hidden></div>
+    <input name="brainrot" type="hidden" value="${escapeHtml(JSON.stringify(item ?? null))}">
+    <input name="brainrotIncome" type="number" min="0" step="1" placeholder="Income base / s" value="${escapeHtml(String(item?.income ?? ''))}">
+  </div>`;
+}
+
+function updateBrainrotPicker(picker, selected = null, query = '') {
+  const normalizedQuery = normalizeCatalogText(query);
+  const current = selected || selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value || '');
+  const matches = brainrotCatalog.filter((entry) => (
+    !current || entry.id !== current.id
+  ) && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, entry.rarity].join(' ')).includes(normalizedQuery))).slice(0, 8);
+  const suggestions = picker.querySelector('.brainrot-suggestions');
+  if (matches.length) {
+    suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-brainrot="${escapeHtml(entry.id)}"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || entry.rarity || 'Categoria não informada')} · ${escapeHtml(entry.income ? `${entry.incomeRaw || `${entry.income}`}` : 'Income não informado')}</small></span></button>`).join('');
+    suggestions.hidden = !normalizedQuery;
+  } else {
+    suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(normalizedQuery ? 'Nenhum Brainrot encontrado.' : 'Digite para pesquisar Brainrots.')}</div>`;
+    suggestions.hidden = !normalizedQuery;
+  }
+  const incomeInput = picker.querySelector('input[name="brainrotIncome"]');
+  if (current && incomeInput && !incomeInput.value) incomeInput.value = String(current.income ?? '');
+}
+
+function renderMutationPicker(selected = []) {
+  const selectedItems = Array.isArray(selected) ? selected : [];
+  return `<div class="brainrot-picker" data-mutation-picker>
+    <div class="effect-selected">${selectedItems.length ? selectedItems.map((mutation) => `<span class="effect-chip"><span class="effect-chip-copy"><strong>${escapeHtml(mutation.name)}</strong><small>${escapeHtml(mutation.multiplierRaw || mutation.multiplier || 'x1')}</small></span><button type="button" data-remove-mutation="${escapeHtml(mutation.id)}" aria-label="Remover mutação ${escapeHtml(mutation.name)}">×</button></span>`).join('') : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>'}</div>
+    <input id="mutation-search" type="search" autocomplete="off" placeholder="Pesquisar mutação..." aria-label="Pesquisar mutação">
+    <div class="effect-suggestions mutation-suggestions" role="listbox" hidden></div>
+    <input name="mutations" type="hidden" value="${escapeHtml(JSON.stringify(selectedItems))}">
+  </div>`;
+}
+
+function updateMutationPicker(picker, selected = [], query = '') {
+  const normalizedQuery = normalizeCatalogText(query);
+  const selectedIds = new Set(selected.map((entry) => entry.id));
+  const matches = mutationCatalog.filter((entry) => !selectedIds.has(entry.id) && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category].join(' ')).includes(normalizedQuery))).slice(0, 8);
+  const suggestions = picker.querySelector('.mutation-suggestions');
+  if (matches.length) {
+    suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-mutation="${escapeHtml(entry.id)}"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || 'Geral')} · ${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span></button>`).join('');
+    suggestions.hidden = !normalizedQuery;
+  } else {
+    suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(normalizedQuery ? 'Nenhuma mutação encontrada.' : 'Digite para pesquisar mutações.')}</div>`;
+    suggestions.hidden = !normalizedQuery;
+  }
 }
 
 function accountMatchesSearch(account, query = normalizeSearchText(searchTerm)) {
@@ -520,7 +662,8 @@ function renderSearchResults() {
   const accounts = data.accounts.filter((account) => accountMatchesSearch(account, query));
   const items = data.items.filter((item) => {
     const account = accountFor(item);
-    return normalizeSearchText([...Object.values(item), ...Object.values(account ?? {})].join(' ')).includes(query);
+    const effectText = effectsForItem(item).flatMap((effect) => [effect.name, ...effect.categories]);
+    return normalizeSearchText([...Object.values(item), ...Object.values(account ?? {}), ...effectText].join(' ')).includes(query);
   });
   const empty = '<div class="empty-state"><strong>Nenhum cadastro encontrado</strong><span>Confira o texto digitado ou tente outro termo.</span></div>';
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> BUSCA GLOBAL</div><h1>Resultados da busca</h1><p>Resultados para “${escapeHtml(searchTerm)}” em contas e itens cadastrados.</p></div></section><section class="panel search-results-panel"><div class="panel-heading"><div><h2>Contas</h2><p>${accounts.length} resultado(s)</p></div></div>${accounts.length ? `<section class="account-grid">${accounts.map((account) => renderManagedAccountCard(account, isRebirthItemsAccount(account))).join('')}</section>` : empty}</section><section class="panel search-results-panel"><div class="panel-heading"><div><h2>Itens</h2><p>${items.length} resultado(s)</p></div></div>${items.length ? `<ul class="item-account-items search-item-results">${items.map(renderSearchItem).join('')}</ul>` : empty}</section>`;
@@ -890,11 +1033,11 @@ function renderModal() {
   const itemRebirthField = itemAccount.customCategory && !itemAccount.categoryRebirth
     ? '<input type="hidden" name="categoryRebirth" value="">'
     : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label>`;
-  const selectedEmojis = !isAccount && editing ? parseItemEmojis(editing.emojis) : [];
+  const selectedEffects = !isAccount && !isItemAccount && editing ? effectsForItem(editing) : [];
   const title = editing ? `Editar ${isAccount || isItemAccount ? 'conta' : 'item'}` : bulkAccount ? 'Novas contas' : `Nova ${isAccount || isItemAccount ? 'conta' : 'item'}`;
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isItemAccount ? 'item-account' : isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}" data-bulk="${bulkAccount}" data-rebirth-items="${rebirthItems}">
-      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : `${itemRebirthField}<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Emojis${renderEmojiPicker(selectedEmojis)}</label></div>`}
+      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : `${itemRebirthField}<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Brainrot${renderBrainrotPicker(editing?.brainrot ?? null)}</label><label>Muta&ccedil;&otilde;es${renderMutationPicker(editing?.mutations ?? [])}</label><label>Efeitos${renderEffectPicker(selectedEffects)}</label></div>`}
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alteracoes' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
@@ -1052,13 +1195,23 @@ function saveForm(form) {
   } else {
     const previous = data.items.find((item) => item.id === id);
     const accountId = previous?.accountId;
+    const selectedBrainrot = selectedBrainrotFromValue(values.brainrot ?? '');
+    const selectedMutations = selectedMutationsFromValue(values.mutations ?? '');
+    const rawBrainrotIncome = values.brainrotIncome !== undefined ? String(values.brainrotIncome).trim() : '';
+    const brainrotIncome = rawBrainrotIncome ? Number(rawBrainrotIncome) : Number(selectedBrainrot?.income ?? previous?.brainrotIncome ?? 0);
     const record = {
       ...previous,
       id: id || makeId(),
       name: values.name.trim(),
       categoryRebirth: values.categoryRebirth ? Number(values.categoryRebirth) : null,
       value: (values.value ?? '').trim(),
-      emojis: parseItemEmojis(values.emojis ?? '').join(''),
+      effects: selectedEffectsFromValue(values.effects ?? ''),
+      brainrot: selectedBrainrot ?? previous?.brainrot ?? null,
+      brainrotId: selectedBrainrot?.id ?? previous?.brainrotId ?? '',
+      brainrotName: selectedBrainrot?.name ?? previous?.brainrotName ?? '',
+      brainrotIncome: Number.isFinite(brainrotIncome) ? brainrotIncome : 0,
+      brainrotIncomeRaw: rawBrainrotIncome || selectedBrainrot?.incomeRaw || previous?.brainrotIncomeRaw || '',
+      mutations: selectedMutations,
       accountNick: values.accountNick.trim(),
       accountPassword: values.accountPassword,
       accountEmail: (values.accountEmail ?? '').trim(),
@@ -1078,13 +1231,16 @@ function saveForm(form) {
       Object.assign(itemAccount, { nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth });
     }
     record.itemAccountId = itemAccount.id;
+    const effectNames = record.effects.map((effect) => effect.name).join(', ');
+    const mutationNames = record.mutations?.map((mutation) => mutation.name).join(', ') ?? '';
+    const itemHistoryDetail = `${itemAccountNick(record)} · ${record.name}${record.value ? ` [${record.value}]` : ''}${record.brainrotName ? ` · Brainrot: ${record.brainrotName}` : ''}${effectNames ? ` · Efeitos: ${effectNames}` : ''}${mutationNames ? ` · Mutações: ${mutationNames}` : ''}`;
     const index = data.items.findIndex((item) => item.id === id);
     if (index >= 0) {
       data.items[index] = record;
-      addHistory(`Item atualizado: ${record.name}`, `${itemAccountNick(record)} · ${record.name}${record.value ? ` [${record.value}]` : ''}${record.emojis ? ` - ${record.emojis}` : ''}`, 'stock');
+      addHistory(`Item atualizado: ${record.name}`, itemHistoryDetail, 'stock');
     } else {
       data.items.unshift(record);
-      addHistory('Novo item cadastrado', `${itemAccountNick(record)} · ${record.name}`, 'stock');
+      addHistory('Novo item cadastrado', itemHistoryDetail, 'stock');
     }
   }
   modal = null;
@@ -1300,53 +1456,56 @@ document.querySelector('#app').addEventListener('click', (event) => {
     });
     return;
   }
-  if (target.hasAttribute('data-toggle-emoji-list')) {
-    const picker = target.closest('.emoji-picker');
-    picker.dataset.showAll = picker.dataset.showAll === 'true' ? 'false' : 'true';
-    updateEmojiPicker(picker, parseItemEmojis(picker.querySelector('input[name="emojis"]').value), picker.querySelector('#emoji-search').value);
+  if (target.dataset.selectEffect) {
+    const picker = target.closest('.effect-picker');
+    const selected = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value);
+    const effect = effectCatalog.find((entry) => entry.id === target.dataset.selectEffect);
+    if (effect && !selected.some((entry) => entry.id === effect.id)) selected.push(effect);
+    updateEffectSelection(picker, selected);
     return;
   }
-  if (target.hasAttribute('data-toggle-custom-emoji')) {
-    const form = target.closest('.emoji-picker').querySelector('[data-emoji-create]');
-    form.hidden = !form.hidden;
-    if (!form.hidden) form.querySelector('[name="emojiSymbol"]').focus();
+  if (target.dataset.removeEffect) {
+    const picker = target.closest('.effect-picker');
+    const selected = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value)
+      .filter((effect) => effect.id !== target.dataset.removeEffect);
+    updateEffectSelection(picker, selected);
     return;
   }
-  if (target.hasAttribute('data-save-custom-emoji')) {
-    const picker = target.closest('.emoji-picker');
-    const form = picker.querySelector('[data-emoji-create]');
-    const emoji = form.querySelector('[name="emojiSymbol"]').value.trim();
-    const name = form.querySelector('[name="emojiName"]').value.trim();
-    const segments = typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(emoji)].map((part) => part.segment) : Array.from(emoji);
-    if (segments.length !== 1 || !/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(emoji) || !name) {
-      showToast('Informe um emoji e um texto para busca.', true);
-      return;
+  if (target.dataset.selectBrainrot) {
+    const picker = target.closest('[data-brainrot-picker]');
+    const selected = brainrotCatalog.find((entry) => entry.id === target.dataset.selectBrainrot) ?? null;
+    if (selected) {
+      picker.querySelector('input[name="brainrot"]').value = JSON.stringify(selected);
+      picker.querySelector('input[name="brainrotIncome"]').value = String(selected.income ?? '');
+      const chip = picker.querySelector('.effect-selected');
+      chip.innerHTML = `<span class="effect-chip">${selected.imageUrl ? `<img class="effect-icon-image" src="${escapeHtml(selected.imageUrl)}" alt="" loading="lazy" decoding="async">` : '<span class="effect-icon-unavailable" aria-label="Ícone indisponível">?</span>'}<span class="effect-chip-copy"><strong>${escapeHtml(selected.name)}</strong><small>${escapeHtml(selected.category || selected.rarity || 'Categoria não informada')}</small></span></span>`;
+      picker.querySelector('#brainrot-search').value = '';
+      updateBrainrotPicker(picker, selected, '');
     }
-    if (allItemEmojiOptions().some((option) => option.emoji === emoji)) {
-      showToast('Esse emoji já está cadastrado.', true);
-      return;
+    return;
+  }
+  if (target.dataset.selectMutation) {
+    const picker = target.closest('[data-mutation-picker]');
+    const selected = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
+    const mutation = mutationCatalog.find((entry) => entry.id === target.dataset.selectMutation);
+    if (mutation && !selected.some((entry) => entry.id === mutation.id)) {
+      selected.push(mutation);
+      picker.querySelector('input[name="mutations"]').value = JSON.stringify(selected);
+      const mutations = selected.map((entry) => `<span class="effect-chip"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(entry.id)}" aria-label="Remover mutação ${escapeHtml(entry.name)}">×</button></span>`).join('');
+      picker.querySelector('.effect-selected').innerHTML = mutations || '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>';
+      picker.querySelector('#mutation-search').value = '';
+      updateMutationPicker(picker, selected, '');
     }
-    data.customEmojiOptions.push({ emoji, name });
-    persist();
-    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
-    selected.push(emoji);
-    updateEmojiSelection(picker, selected);
-    form.hidden = true;
-    showToast('Emoji cadastrado e selecionado.');
     return;
   }
-  if (target.dataset.selectEmoji) {
-    const picker = target.closest('.emoji-picker');
-    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
-    if (!selected.includes(target.dataset.selectEmoji)) selected.push(target.dataset.selectEmoji);
-    updateEmojiSelection(picker, selected);
-    return;
-  }
-  if (target.dataset.removeEmoji !== undefined) {
-    const picker = target.closest('.emoji-picker');
-    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
-    selected.splice(Number(target.dataset.removeEmoji), 1);
-    updateEmojiSelection(picker, selected);
+  if (target.dataset.removeMutation) {
+    const picker = target.closest('[data-mutation-picker]');
+    const selected = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value)
+      .filter((mutation) => mutation.id !== target.dataset.removeMutation);
+    picker.querySelector('input[name="mutations"]').value = JSON.stringify(selected);
+    const mutations = selected.map((entry) => `<span class="effect-chip"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(entry.id)}" aria-label="Remover mutação ${escapeHtml(entry.name)}">×</button></span>`).join('');
+    picker.querySelector('.effect-selected').innerHTML = mutations || '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>';
+    updateMutationPicker(picker, selected, picker.querySelector('#mutation-search').value);
     return;
   }
   if (target.dataset.addItemAccount) {
@@ -1528,25 +1687,20 @@ document.querySelector('#app').addEventListener('input', (event) => {
     persist();
     return;
   }
-  if (event.target.id === 'emoji-search') {
-    const picker = event.target.closest('.emoji-picker');
-    picker.dataset.showAll = 'false';
-    const selected = parseItemEmojis(picker.querySelector('input[name="emojis"]').value);
-    const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-    const graphemes = segmenter ? [...segmenter.segment(event.target.value)].map((part) => part.segment) : Array.from(event.target.value);
-    const directEmojis = graphemes.filter((part) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part));
-    const query = graphemes.filter((part) => !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part)).join('');
-    if (directEmojis.length) {
-      const nextSelection = [...selected, ...directEmojis.filter((emoji) => !selected.includes(emoji))];
-      const selectedContainer = picker.querySelector('.emoji-selected');
-      const freshPicker = document.createElement('div');
-      freshPicker.innerHTML = renderEmojiPicker(nextSelection);
-      selectedContainer.replaceWith(freshPicker.querySelector('.emoji-selected'));
-      picker.querySelector('input[name="emojis"]').value = nextSelection.join('');
-      event.target.value = query;
-      event.target.setSelectionRange(query.length, query.length);
-    }
-    updateEmojiPicker(picker, directEmojis.length ? parseItemEmojis(picker.querySelector('input[name="emojis"]').value) : selected, query);
+  if (event.target.id === 'effect-search') {
+    const picker = event.target.closest('.effect-picker');
+    updateEffectPicker(picker, selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value), event.target.value);
+    return;
+  }
+  if (event.target.id === 'brainrot-search') {
+    const picker = event.target.closest('[data-brainrot-picker]');
+    const selected = selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value || '');
+    updateBrainrotPicker(picker, selected, event.target.value);
+    return;
+  }
+  if (event.target.id === 'mutation-search') {
+    const picker = event.target.closest('[data-mutation-picker]');
+    updateMutationPicker(picker, selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value), event.target.value);
     return;
   }
   if (event.target.id !== 'global-search') return;
@@ -1573,10 +1727,40 @@ document.querySelector('#app').addEventListener('change', (event) => {
   }
 });
 
+document.querySelector('#app').addEventListener('focusin', (event) => {
+  if (event.target.id === 'effect-search') {
+    const picker = event.target.closest('.effect-picker');
+    updateEffectPicker(picker, selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value), event.target.value, true);
+    return;
+  }
+  if (event.target.id === 'brainrot-search') {
+    const picker = event.target.closest('[data-brainrot-picker]');
+    updateBrainrotPicker(picker, selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value || ''), event.target.value);
+  }
+  if (event.target.id === 'mutation-search') {
+    const picker = event.target.closest('[data-mutation-picker]');
+    updateMutationPicker(picker, selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value), event.target.value);
+  }
+});
+
+document.querySelector('#app').addEventListener('error', (event) => {
+  if (!event.target.matches('.effect-icon-image')) return;
+  event.target.hidden = true;
+  event.target.parentElement.querySelector('.effect-icon-unavailable')?.removeAttribute('hidden');
+}, true);
+
 document.querySelector('#app').addEventListener('keydown', (event) => {
-  if (event.target.id === 'emoji-search' && event.key === 'Enter') {
+  if (event.target.id === 'effect-search' && event.key === 'Enter') {
     event.preventDefault();
-    event.target.closest('.emoji-picker').querySelector('.emoji-suggestions [data-select-emoji]')?.click();
+    event.target.closest('.effect-picker').querySelector('.effect-suggestions [data-select-effect]')?.click();
+  }
+  if (event.target.id === 'brainrot-search' && event.key === 'Enter') {
+    event.preventDefault();
+    event.target.closest('[data-brainrot-picker]').querySelector('.brainrot-suggestions [data-select-brainrot]')?.click();
+  }
+  if (event.target.id === 'mutation-search' && event.key === 'Enter') {
+    event.preventDefault();
+    event.target.closest('[data-mutation-picker]').querySelector('.mutation-suggestions [data-select-mutation]')?.click();
   }
   if (event.key === 'Escape' && modal) {
     modal = null;
@@ -1590,3 +1774,6 @@ document.querySelector('#app').addEventListener('keydown', (event) => {
 
 renderAuthPage();
 initializeCloudApp();
+loadEffectCatalog();
+loadBrainrotCatalog();
+loadMutationCatalog();

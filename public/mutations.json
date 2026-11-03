@@ -1,0 +1,39 @@
+{
+  "source": "stealabrainrot.fandom.com/wiki/Mutations",
+  "syncedAt": "2026-11-02T00:00:00.000Z",
+  "mutations": [
+    {
+      "id": "mutation:double-boost",
+      "name": "Double Boost",
+      "category": "Common",
+      "multiplier": 1.5,
+      "multiplierRaw": "x1.5",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "imageUrl": "",
+      "syncedAt": "2026-11-02T00:00:00.000Z"
+    },
+    {
+      "id": "mutation:triple-boost",
+      "name": "Triple Boost",
+      "category": "Rare",
+      "multiplier": 2,
+      "multiplierRaw": "x2",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "imageUrl": "",
+      "syncedAt": "2026-11-02T00:00:00.000Z"
+    },
+    {
+      "id": "mutation:golden-drift",
+      "name": "Golden Drift",
+      "category": "Epic",
+      "multiplier": 2.5,
+      "multiplierRaw": "x2.5",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "imageUrl": "",
+      "syncedAt": "2026-11-02T00:00:00.000Z"
+    }
+  ]
+}
