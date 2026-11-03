@@ -415,15 +415,22 @@ function renderModifierPreview(brainrot, brainrotName, baseIncome, effects, muta
   const modifiers = selectedModifiers(effects, mutations, order);
   const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
   const income = totalIncome ? ` [${formatCompactIncome(totalIncome)}]` : '';
-  const presentation = `${String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR')}${income}${modifiers.length ? ` - ${modifiers.map(({ entry }) => entry.name.toLocaleUpperCase('pt-BR')).join('/')}` : ''}`;
   const imageUrl = brainrotPreviewImageUrl(brainrot);
   return `<aside class="item-preview" data-item-preview aria-label="PRÉVIA DO BRAINROT">
     <div class="modifier-selected" aria-label="MODIFICADORES SELECIONADOS">${renderModifierIcons(modifiers)}</div>
     <div class="brainrot-preview-image-wrap">${imageUrl
       ? `<img class="brainrot-preview-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(brainrotName)}" decoding="async"><span class="brainrot-preview-unavailable" hidden>${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`
       : `<span class="brainrot-preview-unavailable">${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`}</div>
-    <div class="modifier-copy-row"><strong class="modifier-presentation" aria-label="APRESENTAÇÃO DO BRAINROT">${escapeHtml(presentation)}</strong><button class="modifier-copy-button" type="button" data-copy-modifier-presentation aria-label="Copiar apresentação" title="Copiar apresentação">${icon('copy')}</button></div>
+    <div class="brainrot-preview-caption"><strong>${escapeHtml(String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR'))}${escapeHtml(income)}</strong>${modifiers.length ? `<span class="brainrot-preview-caption-modifiers">- ${renderModifierIcons(modifiers, 'preview', false)}</span>` : ''}</div>
   </aside>`;
+}
+
+function renderModifierCopyRow(brainrotName, baseIncome, effects, mutations, order) {
+  const modifiers = selectedModifiers(effects, mutations, order);
+  const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
+  const income = totalIncome ? ` [${formatCompactIncome(totalIncome)}]` : '';
+  const presentation = `${String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR')}${income}${modifiers.length ? ` - ${modifiers.map(({ entry }) => entry.name.toLocaleUpperCase('pt-BR')).join('/')}` : ''}`;
+  return `<div class="modifier-copy-row" data-modifier-copy-wrap><strong class="modifier-presentation" aria-label="APRESENTAÇÃO DO BRAINROT">${escapeHtml(presentation)}</strong><button class="modifier-copy-button" type="button" data-copy-modifier-presentation aria-label="Copiar apresentação" title="Copiar apresentação">${icon('copy')}</button></div>`;
 }
 
 async function copyModifierPresentation(button) {
@@ -476,6 +483,7 @@ function updateModifierSummary(form) {
   const brainrotName = selectedBrainrot?.name ?? form.querySelector('#brainrot-search').value.trim();
   const baseIncome = Number(form.querySelector('input[name="brainrotIncome"]').value) || 0;
   form.querySelector('[data-item-preview]').outerHTML = renderModifierPreview(selectedBrainrot, brainrotName, baseIncome, effects, mutations, order);
+  form.querySelector('[data-modifier-copy-wrap]').outerHTML = renderModifierCopyRow(brainrotName, baseIncome, effects, mutations, order);
 }
 
 function updateModifierPicker(picker, query = '') {
@@ -1250,6 +1258,7 @@ function renderModal() {
       <div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div>
       <div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div>
       <div class="item-form-grid"><label>BRAINROT${renderBrainrotPicker(selectedBrainrot, editing?.brainrotName ?? editing?.name ?? '')}</label><label>INCOME BASE / S<input name="brainrotIncome" type="number" min="0" step="any" placeholder="INCOME BASE / S" value="${escapeHtml(String(editing?.brainrotIncome ?? selectedBrainrot?.income ?? ''))}"></label><label class="modifier-field">MUTAÇÕES E EFEITOS${renderModifierPicker(selectedEffects, selectedMutations, editing?.modifierOrder ?? [])}</label></div>
+      ${renderModifierCopyRow(brainrotName, brainrotIncome, selectedEffects, selectedMutations, editing?.modifierOrder ?? [])}
     </div>
     ${renderModifierPreview(selectedBrainrot, brainrotName, brainrotIncome, selectedEffects, selectedMutations, editing?.modifierOrder ?? [])}
   </div>`;
