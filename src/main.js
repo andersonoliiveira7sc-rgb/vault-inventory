@@ -29,6 +29,8 @@ const icons = {
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   close: '<path d="m18 6-12 12M6 6l12 12"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>',
   spark: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2L12 3Z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z"/>',
   game: '<path d="M6 11h4m-2-2v4m7-1h.01M18 10h.01"/><path d="M6 7h12a4 4 0 0 1 3.8 5.3l-1.2 4A2.5 2.5 0 0 1 16.2 18L14 16H10l-2.2 2a2.5 2.5 0 0 1-4.4-1.7l-1.2-4A4 4 0 0 1 6 7Z"/>',
@@ -417,7 +419,7 @@ function renderModifierPreview(brainrotName, baseIncome, effects, mutations, ord
     ? `<span class="modifier-preview-separator">-</span><span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span>`
     : '';
   return `<div class="modifier-preview" role="status"><strong>${escapeHtml(brainrotName || 'SELECIONE UM BRAINROT')}${income}</strong>${modifierIcons}</div>
-    <div class="modifier-copy-row"><strong class="modifier-presentation" aria-label="APRESENTAÇÃO DO BRAINROT">${escapeHtml(presentation)}</strong><button class="modifier-copy-button" type="button" data-copy-modifier-presentation>COPIAR</button></div>`;
+    <div class="modifier-copy-row"><strong class="modifier-presentation" aria-label="APRESENTAÇÃO DO BRAINROT">${escapeHtml(presentation)}</strong><button class="modifier-copy-button" type="button" data-copy-modifier-presentation aria-label="Copiar apresentação" title="Copiar apresentação">${icon('copy')}</button></div>`;
 }
 
 async function copyModifierPresentation(button) {
@@ -429,6 +431,17 @@ async function copyModifierPresentation(button) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error('A cópia não está disponível neste navegador.');
     await navigator.clipboard.writeText(presentation);
+    button.innerHTML = icon('check');
+    button.classList.add('copied');
+    button.setAttribute('aria-label', 'Apresentação copiada');
+    button.title = 'Copiado';
+    setTimeout(() => {
+      if (!button.isConnected) return;
+      button.innerHTML = icon('copy');
+      button.classList.remove('copied');
+      button.setAttribute('aria-label', 'Copiar apresentação');
+      button.title = 'Copiar apresentação';
+    }, 1800);
     showToast('Apresentação copiada.');
   } catch (error) {
     console.error('Não foi possível copiar a apresentação.', error);

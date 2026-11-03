@@ -290,21 +290,32 @@
 
 .modifier-copy-button {
   flex: 0 0 auto;
-  height: 34px;
-  padding: 0 10px;
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
   border: 1px solid #293644;
   border-radius: 6px;
   background: #172332;
   color: #cbd5e2;
   cursor: pointer;
-  font-size: 9px;
-  font-weight: 600;
+}
+
+.modifier-copy-button .icon {
+  width: 15px;
+  height: 15px;
 }
 
 .modifier-copy-button:hover,
 .modifier-copy-button:focus-visible {
   border-color: #4388fa;
   color: #fff;
+}
+
+.modifier-copy-button.copied {
+  border-color: #347b5a;
+  color: #6ed39c;
 }
 
 .item-income {
