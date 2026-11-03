@@ -1,6 +1,6 @@
 import readXlsxFile from 'read-excel-file/browser';
 import { createClient } from '@supabase/supabase-js';
-import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, normalizeCatalogText } from './brainrot-catalog.js';
+import { baseIncomeForTarget, buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, normalizeCatalogText, parseIncomeValue } from './brainrot-catalog.js';
 import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection } from './effects.js';
 import { buildRegistrationTimeMap, registrationTimestamp, sortByRegistration } from './registration-order.js';
 import './style.css';
@@ -460,14 +460,14 @@ function renderModifierIcons(modifiers, size = 'large', interactive = true) {
 function renderModifierPreview(brainrot, brainrotName, baseIncome, effects, mutations, order) {
   const modifiers = selectedModifiers(effects, mutations, order);
   const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
-  const income = totalIncome ? ` [${formatCompactIncome(totalIncome)}]` : '';
+  const income = `<span class="brainrot-preview-income-wrap">[<button type="button" class="brainrot-preview-income" data-edit-preview-income aria-label="Editar income calculado" title="Clique para editar o income calculado">${totalIncome ? formatCompactIncome(totalIncome) : 'editar'}</button>]</span>`;
   const imageUrl = brainrotPreviewImageUrl(brainrot);
   return `<aside class="item-preview" data-item-preview aria-label="PRÉVIA DO BRAINROT">
     <div class="modifier-selected" aria-label="MODIFICADORES SELECIONADOS">${renderModifierIcons(modifiers)}</div>
     <div class="brainrot-preview-image-wrap">${imageUrl
       ? `<img class="brainrot-preview-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(brainrotName)}" decoding="async"><span class="brainrot-preview-unavailable" hidden>${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`
       : `<span class="brainrot-preview-unavailable">${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`}</div>
-    <div class="brainrot-preview-caption"><strong>${escapeHtml(String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR'))}${escapeHtml(income)}</strong>${modifiers.length ? `<span class="brainrot-preview-caption-modifiers">- ${renderModifierIcons(modifiers, 'preview', false)}</span>` : ''}</div>
+    <div class="brainrot-preview-caption"><strong>${escapeHtml(String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR'))}${income}</strong>${modifiers.length ? `<span class="brainrot-preview-caption-modifiers">- ${renderModifierIcons(modifiers, 'preview', false)}</span>` : ''}</div>
   </aside>`;
 }
 
@@ -530,6 +530,42 @@ function updateModifierSummary(form) {
   const baseIncome = Number(form.querySelector('input[name="brainrotIncome"]').value) || 0;
   form.querySelector('[data-item-preview]').outerHTML = renderModifierPreview(selectedBrainrot, brainrotName, baseIncome, effects, mutations, order);
   form.querySelector('[data-modifier-copy-wrap]').outerHTML = renderModifierCopyRow(brainrotName, baseIncome, effects, mutations, order);
+}
+
+function startPreviewIncomeEdit(button) {
+  const form = button.closest('form');
+  const wrapper = button.closest('.brainrot-preview-income-wrap');
+  if (!form || !wrapper) return;
+  const effects = selectedEffectsFromValue(form.querySelector('input[name="effects"]').value);
+  const mutations = selectedMutationsFromValue(form.querySelector('input[name="mutations"]').value);
+  const baseIncome = Number(form.querySelector('input[name="brainrotIncome"]').value) || 0;
+  const currentIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
+  wrapper.innerHTML = `<input type="text" inputmode="decimal" autocomplete="off" data-preview-income-input aria-label="Income calculado desejado" placeholder="Ex.: 1.3B" value="${currentIncome ? String(currentIncome) : ''}"><button type="button" class="preview-income-save" data-save-preview-income>Salvar</button><button type="button" class="preview-income-cancel" data-cancel-preview-income>Cancelar</button>`;
+  const input = wrapper.querySelector('[data-preview-income-input]');
+  input.focus();
+  input.select();
+}
+
+function savePreviewIncome(button) {
+  const form = button.closest('form');
+  const input = form?.querySelector('[data-preview-income-input]');
+  if (!form || !input) return;
+  const targetIncome = parseIncomeValue(input.value);
+  const effects = selectedEffectsFromValue(form.querySelector('input[name="effects"]').value);
+  const mutations = selectedMutationsFromValue(form.querySelector('input[name="mutations"]').value);
+  const baseIncome = targetIncome === null ? null : baseIncomeForTarget(targetIncome, effects, mutations);
+  if (baseIncome === null) {
+    showToast('Informe um income válido, por exemplo 1.3B ou 850M.', true);
+    input.focus();
+    return;
+  }
+  form.querySelector('input[name="brainrotIncome"]').value = String(baseIncome);
+  updateModifierSummary(form);
+}
+
+function cancelPreviewIncomeEdit(button) {
+  const form = button.closest('form');
+  if (form) updateModifierSummary(form);
 }
 
 function updateModifierPicker(picker, query = '') {
@@ -1825,6 +1861,18 @@ async function importSpreadsheet(file) {
 document.querySelector('#app').addEventListener('click', (event) => {
   const target = event.target.closest('button, a, [data-close-modal]');
   if (!target) return;
+  if (target.hasAttribute('data-edit-preview-income')) {
+    startPreviewIncomeEdit(target);
+    return;
+  }
+  if (target.hasAttribute('data-save-preview-income')) {
+    savePreviewIncome(target);
+    return;
+  }
+  if (target.hasAttribute('data-cancel-preview-income')) {
+    cancelPreviewIncomeEdit(target);
+    return;
+  }
   if (target.hasAttribute('data-copy-modifier-presentation')) {
     copyModifierPresentation(target);
     return;
@@ -2079,6 +2127,18 @@ document.querySelector('#app').addEventListener('click', (event) => {
       console.error('Não foi possível gerar as credenciais.', error);
       showToast(error.message, true);
     }
+  }
+});
+
+document.querySelector('#app').addEventListener('keydown', (event) => {
+  if (!event.target.matches('[data-preview-income-input]')) return;
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const button = event.target.closest('.brainrot-preview-income-wrap')?.querySelector('[data-save-preview-income]');
+    if (button) savePreviewIncome(button);
+  } else if (event.key === 'Escape') {
+    const button = event.target.closest('.brainrot-preview-income-wrap')?.querySelector('[data-cancel-preview-income]');
+    if (button) cancelPreviewIncomeEdit(button);
   }
 });
 

@@ -212,6 +212,56 @@
   font-weight: 700;
 }
 
+.brainrot-preview-income-wrap {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.brainrot-preview-income {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #b6d2ff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.brainrot-preview-income:hover,
+.brainrot-preview-income:focus-visible {
+  background: #19304a;
+  outline: 1px solid #5b91d2;
+}
+
+.brainrot-preview-income-wrap input {
+  width: 92px;
+  min-width: 0;
+  padding: 3px 5px;
+  border: 1px solid #4f83bd;
+  border-radius: 4px;
+  background: #0a1119;
+  color: #f1f4f9;
+  font: inherit;
+  font-size: 10px;
+  text-transform: none;
+}
+
+.brainrot-preview-income-wrap > button:not(.brainrot-preview-income) {
+  padding: 3px 5px;
+  border: 0;
+  background: transparent;
+  color: #b6d2ff;
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.brainrot-preview-income-wrap > [data-cancel-preview-income] {
+  color: #9ba9b9;
+}
+
 .brainrot-preview-caption-modifiers,
 .brainrot-preview-caption-modifiers .modifier-preview-icons {
   display: inline-flex;

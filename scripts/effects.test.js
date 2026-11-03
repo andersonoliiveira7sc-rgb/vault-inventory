@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import handler from '../api/effects.js';
 import { effectsForItem, normalizeEffectSnapshots } from '../src/effects.js';
 import { buildEffectCatalog, parseTraitModule, syncCatalog } from './sync-effects.js';
-import { buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
+import { baseIncomeForTarget, buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'public/effects.json'), 'utf8'));
@@ -101,6 +101,18 @@ test('the same trait can be selected multiple times and contributes each multipl
 
   assert.equal(effects.length, 2);
   assert.equal(calculateItemIncome({ brainrotIncome: 65000000, effects, mutations: [cyber] }), 1365000000);
+});
+
+test('a manually edited preview income adjusts the base income for selected modifiers', () => {
+  const fire = catalog.effects.find((effect) => effect.name === 'Fire');
+  const nyan = catalog.effects.find((effect) => effect.name === 'Nyan');
+  const cyber = mutationCatalog.mutations.find((mutation) => mutation.name === 'Cyber');
+  const targetIncome = parseIncomeValue('1.3B');
+  const baseIncome = baseIncomeForTarget(targetIncome, [fire, nyan], [cyber]);
+
+  assert.equal(baseIncome, 1300000000 / 21);
+  assert.equal(calculateItemIncome({ brainrotIncome: baseIncome, effects: [fire, nyan], mutations: [cyber] }), targetIncome);
+  assert.equal(baseIncomeForTarget(-1, [fire], [cyber]), null);
 });
 
 test('the API searches partial names case-insensitively and filters categories', () => {

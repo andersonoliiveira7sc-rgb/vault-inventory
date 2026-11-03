@@ -90,3 +90,10 @@ export function calculateItemIncome({ brainrotIncome = 0, effects = [], mutation
   const mutationMultiplier = Number.isFinite(rawMutationMultiplier) ? rawMutationMultiplier : 1;
   return total * (effectMultiplier + mutationMultiplier);
 }
+
+export function baseIncomeForTarget(targetIncome, effects = [], mutations = []) {
+  const target = Number(targetIncome);
+  if (!Number.isFinite(target) || target < 0) return null;
+  const multiplier = calculateItemIncome({ brainrotIncome: 1, effects, mutations });
+  return multiplier > 0 ? target / multiplier : null;
+}
