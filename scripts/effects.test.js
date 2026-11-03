@@ -163,5 +163,7 @@ test('the income parser and calculator handle wiki shorthand values', () => {
   assert.equal(formatCompactIncome(1000000000), '1B');
   assert.equal(formatCompactIncome(1100000000), '1.1B');
   assert.equal(formatCompactIncome(1200000000), '1.2B');
+  assert.equal(formatCompactIncome(3675000000), '3.6B');
+  assert.equal(formatCompactIncome(3700000000), '3.7B');
   assert.equal(formatIncomeValue(150000000), '$150.00M/s');
 });

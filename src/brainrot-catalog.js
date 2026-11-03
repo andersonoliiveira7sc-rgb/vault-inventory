@@ -27,7 +27,7 @@ export function formatIncomeValue(value) {
 export function formatCompactIncome(value) {
   const numeric = Number(value);
   if (!Number.isFinite(numeric) || numeric <= 0) return '—';
-  if (numeric >= 1e9) return `${Number((numeric / 1e9).toFixed(1))}B`;
+  if (numeric >= 1e9) return `${Math.floor(numeric / 1e8) / 10}B`;
   const scale = numeric >= 1e6 ? 1e6 : numeric >= 1e3 ? 1e3 : 1;
   const suffix = scale === 1e6 ? 'M' : scale === 1e3 ? 'K' : '';
   const amount = numeric / scale;
