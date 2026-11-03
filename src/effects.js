@@ -14,7 +14,6 @@ export function snapshotEffect(effect) {
 
 export function normalizeEffectSnapshots(entries, catalog = []) {
   if (!Array.isArray(entries)) return [];
-  const seen = new Set();
   return entries.map((entry) => {
     if (typeof entry === 'string') {
       const current = catalog.find((effect) => effect.id === entry);
@@ -23,7 +22,7 @@ export function normalizeEffectSnapshots(entries, catalog = []) {
     if (!entry || typeof entry.id !== 'string' || typeof entry.name !== 'string') return null;
     const current = catalog.find((effect) => effect.id === entry.id);
     return snapshotEffect(current ?? entry);
-  }).filter((effect) => effect && effect.id && !seen.has(effect.id) && seen.add(effect.id));
+  }).filter((effect) => effect && effect.id);
 }
 
 export function parseEffectSelection(value, catalog = []) {

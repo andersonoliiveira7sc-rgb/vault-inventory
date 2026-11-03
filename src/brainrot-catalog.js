@@ -27,12 +27,11 @@ export function formatIncomeValue(value) {
 export function formatCompactIncome(value) {
   const numeric = Number(value);
   if (!Number.isFinite(numeric) || numeric <= 0) return '—';
-  if (numeric >= 1e9) return `${Math.floor(numeric / 1e8) / 10}B`;
-  const scale = numeric >= 1e6 ? 1e6 : numeric >= 1e3 ? 1e3 : 1;
-  const suffix = scale === 1e6 ? 'M' : scale === 1e3 ? 'K' : '';
-  const amount = numeric / scale;
-  const precision = suffix === 'M' && Number(amount.toFixed(2)) >= 1000 ? 6 : 2;
-  return `${Number(amount.toFixed(precision))}${suffix}`;
+  const units = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+  const unit = units.find(([scale]) => numeric >= scale);
+  if (!unit) return String(Math.floor(numeric));
+  const [scale, suffix] = unit;
+  return `${Math.floor((numeric / scale) * 10) / 10}${suffix}`;
 }
 
 export function buildBrainrotCatalog(entries = []) {
@@ -79,15 +78,15 @@ export function buildMutationCatalog(entries = [], catalog = []) {
 }
 
 export function calculateItemIncome({ brainrotIncome = 0, effects = [], mutations = [] } = {}) {
-  let total = Number(brainrotIncome) || 0;
+  const total = Number(brainrotIncome) || 0;
   if (!total) return 0;
   const effectMultiplier = effects.reduce((sum, effect) => {
     const multiplier = Number(effect?.multiplier ?? effect?.value ?? 1);
     return sum + (Number.isFinite(multiplier) ? multiplier : 1);
   }, 0);
-  const mutationMultiplier = mutations.reduce((product, mutation) => {
-    const multiplier = Number(mutation?.multiplier ?? mutation?.value ?? 1);
-    return product * (Number.isFinite(multiplier) ? multiplier : 1);
-  }, 1);
+  // The game allows one mutation; each trait adds its multiplier to it.
+  const mutation = mutations[0];
+  const rawMutationMultiplier = Number(mutation?.multiplier ?? mutation?.value ?? 1);
+  const mutationMultiplier = Number.isFinite(rawMutationMultiplier) ? rawMutationMultiplier : 1;
   return total * (effectMultiplier + mutationMultiplier);
 }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/effects.js';
-import { effectsForItem } from '../src/effects.js';
+import { effectsForItem, normalizeEffectSnapshots } from '../src/effects.js';
 import { buildEffectCatalog, parseTraitModule, syncCatalog } from './sync-effects.js';
 import { buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
 
@@ -76,6 +76,31 @@ test('saved mutation selections inherit current wiki multipliers from the catalo
     effects: [{ multiplier: 4.5 }, { multiplier: 4.5 }],
     mutations,
   }), 3500000000);
+});
+
+test('income follows the wiki stacking rule for one mutation and multiple traits', () => {
+  const cyber = mutationCatalog.mutations.find((mutation) => mutation.name === 'Cyber');
+  const fire = catalog.effects.find((effect) => effect.name === 'Fire');
+  const nyan = catalog.effects.find((effect) => effect.name === 'Nyan');
+  assert.equal(calculateItemIncome({ brainrotIncome: 65000000, effects: [fire], mutations: [cyber] }), 1040000000);
+  assert.equal(calculateItemIncome({ brainrotIncome: 65000000, effects: [fire, nyan], mutations: [cyber] }), 1365000000);
+  assert.equal(calculateItemIncome({
+    brainrotIncome: 65000000,
+    effects: [fire],
+    mutations: [cyber, { multiplier: 7 }],
+  }), 1040000000);
+});
+
+test('the same trait can be selected multiple times and contributes each multiplier', () => {
+  const fire = catalog.effects.find((effect) => effect.name === 'Fire');
+  const cyber = mutationCatalog.mutations.find((mutation) => mutation.name === 'Cyber');
+  const effects = normalizeEffectSnapshots([
+    { id: fire.id, name: fire.name },
+    { id: fire.id, name: fire.name },
+  ], catalog.effects);
+
+  assert.equal(effects.length, 2);
+  assert.equal(calculateItemIncome({ brainrotIncome: 65000000, effects, mutations: [cyber] }), 1365000000);
 });
 
 test('the API searches partial names case-insensitively and filters categories', () => {
@@ -171,11 +196,16 @@ test('the income parser and calculator handle wiki shorthand values', () => {
   assert.equal(parseIncomeValue('$1.2B/s'), 1200000000);
   assert.equal(calculateItemIncome({ brainrotIncome: 50000000, effects: [{ multiplier: 5 }, { multiplier: 5 }], mutations: [{ multiplier: 2 }] }), 600000000);
   assert.equal(formatCompactIncome(999900000), '999.9M');
-  assert.equal(formatCompactIncome(999999999), '999.999999M');
+  assert.equal(formatCompactIncome(999999999), '999.9M');
+  assert.equal(formatCompactIncome(81250000), '81.2M');
+  assert.equal(formatCompactIncome(1299), '1.2K');
+  assert.equal(formatCompactIncome(999), '999');
   assert.equal(formatCompactIncome(1000000000), '1B');
   assert.equal(formatCompactIncome(1100000000), '1.1B');
   assert.equal(formatCompactIncome(1200000000), '1.2B');
   assert.equal(formatCompactIncome(3675000000), '3.6B');
   assert.equal(formatCompactIncome(3700000000), '3.7B');
+  assert.equal(formatCompactIncome(1000000000000), '1T');
+  assert.equal(formatCompactIncome(1250000000000), '1.2T');
   assert.equal(formatIncomeValue(150000000), '$150.00M/s');
 });

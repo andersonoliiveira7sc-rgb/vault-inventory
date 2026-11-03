@@ -433,7 +433,6 @@ function selectedModifiers(effects, mutations, order = []) {
     if (byKey.has(key) && !orderRank.has(key)) orderRank.set(key, index);
   }
   return entries
-    .filter((modifier, index) => entries.findIndex((entry) => entry.type === modifier.type && entry.entry.id === modifier.entry.id) === index)
     .sort((left, right) => {
       if (left.type !== right.type) return left.type === 'mutation' ? -1 : 1;
       const leftRank = orderRank.get(`${left.type}:${left.entry.id}`) ?? Number.MAX_SAFE_INTEGER;
@@ -544,8 +543,7 @@ function updateModifierPicker(picker, query = '') {
     ...mutationCatalog.filter((entry) => !selectedIds.has(`mutation:${entry.id}`)
       && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, ...(entry.categories ?? [])].join(' ')).includes(normalizedQuery)))
       .map((entry) => ({ type: 'mutation', entry })),
-    ...effectCatalog.filter((entry) => !selectedIds.has(`effect:${entry.id}`)
-      && (!normalizedQuery || normalizeCatalogText([entry.name, ...entry.categories].join(' ')).includes(normalizedQuery)))
+    ...effectCatalog.filter((entry) => !normalizedQuery || normalizeCatalogText([entry.name, ...entry.categories].join(' ')).includes(normalizedQuery))
       .map((entry) => ({ type: 'effect', entry })),
   ].slice(0, 10);
   const suggestions = picker.querySelector('.modifier-suggestions');
@@ -575,14 +573,19 @@ function updateModifierSelection(picker, type, id, remove = false) {
   let effects = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value);
   let mutations = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
   let order = modifierOrderFromValue(picker.querySelector('input[name="modifierOrder"]').value);
-  if (!remove && (type === 'effect' ? effects : mutations).some((entry) => entry.id === id)) {
+  if (!remove && type === 'mutation' && mutations.some((entry) => entry.id === id)) {
     updateModifierPicker(picker);
     return;
   }
   if (remove) {
-    if (type === 'effect') effects = effects.filter((entry) => entry.id !== id);
-    else mutations = mutations.filter((entry) => entry.id !== id);
-    order = order.filter((entry) => entry.type !== type || entry.id !== id);
+    if (type === 'effect') {
+      const effectIndex = effects.findIndex((entry) => entry.id === id);
+      if (effectIndex >= 0) effects.splice(effectIndex, 1);
+      if (!effects.some((entry) => entry.id === id)) order = order.filter((entry) => entry.type !== type || entry.id !== id);
+    } else {
+      mutations = mutations.filter((entry) => entry.id !== id);
+      order = order.filter((entry) => entry.type !== type || entry.id !== id);
+    }
   } else if (type === 'effect') {
     const selected = effectCatalog.find((entry) => entry.id === id);
     if (selected && !effects.some((entry) => entry.id === id)) {
@@ -592,7 +595,8 @@ function updateModifierSelection(picker, type, id, remove = false) {
   } else {
     const selected = mutationCatalog.find((entry) => entry.id === id);
     if (selected && !mutations.some((entry) => entry.id === id)) {
-      mutations.push(selected);
+      mutations = [selected];
+      order = order.filter((entry) => entry.type !== 'mutation');
       order.push({ type, id });
     }
   }
@@ -846,7 +850,7 @@ function selectedMutationsFromValue(value = '') {
       seen.add(entry.id);
       return true;
     });
-    return buildMutationCatalog(unique, mutationCatalog);
+    return buildMutationCatalog(unique.slice(0, 1), mutationCatalog);
   } catch {
     return [];
   }
