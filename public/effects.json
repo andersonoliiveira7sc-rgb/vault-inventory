@@ -1,6 +1,6 @@
 {
   "source": "https://stealabrainrot.fandom.com/wiki/Traits",
-  "syncedAt": "2026-11-03T02:58:20.375Z",
+  "syncedAt": "2026-11-03T03:28:22.500Z",
   "effects": [
     {
       "id": "trait::3",
@@ -27,7 +27,7 @@
       "iconFile": "1YR_Icon_Fixed.png",
       "multiplier": 5.5,
       "multiplierRaw": "x5.5",
-      "iconUrl": null,
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/5/55/1YR_Icon_Fixed.png/revision/latest?cb=20260517005003",
       "categories": [
         "Seasonal / Milestones"
       ],
@@ -351,7 +351,7 @@
       "iconFile": "Burger_Trait.png",
       "multiplier": 4.5,
       "multiplierRaw": "x4.5",
-      "iconUrl": null,
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/2d/Burger_Trait.png/revision/latest?cb=20260530201010",
       "categories": [
         "AA Exclusive"
       ],
@@ -1017,7 +1017,7 @@
       "iconFile": "John_Pork_Trait_HD.webp",
       "multiplier": 6.5,
       "multiplierRaw": "x6.5",
-      "iconUrl": null,
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4a/John_Pork_Trait_HD.webp/revision/latest?cb=20260507152117",
       "categories": [
         "OG"
       ],

@@ -48,6 +48,17 @@ test('Paint and Strawberry use their wiki names and original image files', () =>
   }
 });
 
+test('effects with underscored wiki filenames resolve canonical icon titles', () => {
+  for (const name of ['Burger', 'John Pork', '1 Year']) {
+    const effect = catalog.effects.find((entry) => entry.name === name);
+    assert.ok(effect?.iconUrl, `${name} icon should resolve`);
+    assert.equal(new URL(effect.iconUrl).hostname, 'static.wikia.nocookie.net');
+  }
+  const burger = catalog.effects.find((effect) => effect.name === 'Burger');
+  assert.equal(burger.iconFile, 'Burger_Trait.png');
+  assert.ok(apiGet({ q: 'BURG' }).body.effects.some((effect) => effect.id === burger.id));
+});
+
 test('saved effect selections inherit current wiki multipliers from the catalog', () => {
   const paint = catalog.effects.find((effect) => effect.name === 'Paint');
   const effects = effectsForItem({ effects: [{ id: paint.id, name: paint.name }] }, catalog.effects);
@@ -111,11 +122,11 @@ test('the official trait module parser retains its label and original image file
   assert.equal(traits.get(':3')?.name, ':3');
 });
 
-test('duplicate trait entries across categories keep both categories and do not crash', () => {
-  const keys = ['paint', ...Array.from({ length: 49 }, (_, index) => `effect${index + 1}`)];
+test('duplicate trait entries across categories keep both categories and resolve canonical image filenames', () => {
+  const keys = ['paint', 'burger', ...Array.from({ length: 49 }, (_, index) => `effect${index + 1}`)];
   const moduleWikitext = keys.map((key) => {
-    const label = key === 'paint' ? 'Paint' : key.replace(/^./, (character) => character.toUpperCase());
-    const fileName = `${label}.png`;
+    const label = key === 'paint' ? 'Paint' : key === 'burger' ? 'Burger' : key.replace(/^./, (character) => character.toUpperCase());
+    const fileName = key === 'burger' ? 'Burger_Trait.png' : `${label}.png`;
     return `${key} = {file="${fileName}", class="${key}", mult="1", label="${label}"};`;
   }).join('\n');
   const categoryWikitexts = new Map([
@@ -125,9 +136,9 @@ test('duplicate trait entries across categories keep both categories and do not 
     ['Traits/Country', keys.map((key) => `{{TraitsRow\n|trait = ${key}\n}}`).join('\n')],
   ]);
   const imageUrls = new Map(keys.map((key) => {
-    const label = key === 'paint' ? 'Paint' : key.replace(/^./, (character) => character.toUpperCase());
-    const fileName = `${label}.png`;
-    return [fileName.toLocaleLowerCase('en-US'), `https://static.wikia.nocookie.net/test/${fileName}/revision/latest`];
+    const label = key === 'paint' ? 'Paint' : key === 'burger' ? 'Burger' : key.replace(/^./, (character) => character.toUpperCase());
+    const fileName = key === 'burger' ? 'Burger Trait.png' : `${label}.png`;
+    return [fileName.replace(/_/g, ' ').toLocaleLowerCase('en-US'), `https://static.wikia.nocookie.net/test/${fileName}/revision/latest`];
   }));
   const catalog = buildEffectCatalog({
     rootWikitext: '<tabber>\nOG=\n{{:Traits/OG}}\n|-|\nAA Exclusive=\n{{:Traits/AA Exclusive}}\n|-|\nRituals=\n{{:Traits/Rituals}}\n|-|\nCountry=\n{{:Traits/Country}}\n</tabber>',
@@ -136,7 +147,9 @@ test('duplicate trait entries across categories keep both categories and do not 
     imageUrls,
   });
   const paint = catalog.effects.find((effect) => effect.name === 'Paint');
+  const burger = catalog.effects.find((effect) => effect.name === 'Burger');
   assert.ok(paint);
+  assert.ok(burger?.iconUrl);
   assert.deepEqual(paint.categories, ['OG', 'AA Exclusive', 'Rituals', 'Country']);
   assert.deepEqual(paint.sourcePages, ['Traits/OG', 'Traits/AA Exclusive', 'Traits/Rituals', 'Traits/Country']);
 });

@@ -469,6 +469,7 @@ function updateModifierPicker(picker, query = '') {
   const mutations = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
   const order = modifierOrderFromValue(picker.querySelector('input[name="modifierOrder"]').value);
   const selectedIds = new Set(selectedModifiers(effects, mutations, order).map(({ type, entry }) => `${type}:${entry.id}`));
+  const selectedModifiersForSearch = selectedModifiers(effects, mutations, order);
   const matches = [
     ...mutationCatalog.filter((entry) => !selectedIds.has(`mutation:${entry.id}`)
       && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, ...(entry.categories ?? [])].join(' ')).includes(normalizedQuery)))
@@ -488,7 +489,10 @@ function updateModifierPicker(picker, query = '') {
     }).join('');
     suggestions.hidden = !normalizedQuery;
   } else {
-    const message = normalizedQuery ? 'NENHUMA MUTAÇÃO OU EFEITO ENCONTRADO.' : 'DIGITE PARA PESQUISAR.';
+    const alreadySelected = selectedModifiersForSearch.some(({ entry }) => normalizeCatalogText(entry.name).includes(normalizedQuery));
+    const message = normalizedQuery
+      ? alreadySelected ? 'ESTE MODIFICADOR JÁ ESTÁ SELECIONADO.' : 'NENHUMA MUTAÇÃO OU EFEITO ENCONTRADO.'
+      : 'DIGITE PARA PESQUISAR.';
     suggestions.innerHTML = `<div class="effect-search-empty">${message}</div>`;
     suggestions.hidden = !normalizedQuery;
   }
@@ -580,9 +584,16 @@ async function loadBrainrotCatalog() {
 async function loadMutationCatalog() {
   try {
     let payload = null;
-    const apiResponse = await fetch('/api/mutations', { headers: { Accept: 'application/json' } });
-    if (apiResponse.ok) payload = await apiResponse.json();
+    let apiError = null;
+    try {
+      const apiResponse = await fetch('/api/mutations', { headers: { Accept: 'application/json' } });
+      if (apiResponse.ok) payload = await apiResponse.json();
+      else apiError = new Error(`A API de mutações respondeu HTTP ${apiResponse.status}.`);
+    } catch (error) {
+      apiError = error;
+    }
     if (!Array.isArray(payload?.mutations)) {
+      if (apiError) console.warn('API de mutações indisponível; carregando catálogo local.', apiError);
       const [catalogResponse, statusResponse] = await Promise.all([
         fetch('/mutations.json', { cache: 'no-cache' }),
         fetch('/mutations-sync-status.json', { cache: 'no-cache' }),
@@ -620,9 +631,16 @@ async function loadEffectCatalog() {
 
   try {
     let payload = null;
-    const apiResponse = await fetch('/api/effects', { headers: { Accept: 'application/json' } });
-    if (apiResponse.ok) payload = await apiResponse.json();
+    let apiError = null;
+    try {
+      const apiResponse = await fetch('/api/effects', { headers: { Accept: 'application/json' } });
+      if (apiResponse.ok) payload = await apiResponse.json();
+      else apiError = new Error(`A API de efeitos respondeu HTTP ${apiResponse.status}.`);
+    } catch (error) {
+      apiError = error;
+    }
     if (!Array.isArray(payload?.effects)) {
+      if (apiError) console.warn('API de efeitos indisponível; carregando catálogo local.', apiError);
       const [catalogResponse, statusResponse] = await Promise.all([
         fetch('/effects.json', { cache: 'no-cache' }),
         fetch('/effects-sync-status.json', { cache: 'no-cache' }),

@@ -157,6 +157,10 @@ function sourceUrl(page) {
   return wikiPageBase + page.split('/').map(encodeURIComponent).join('/');
 }
 
+function imageFileKey(filename) {
+  return String(filename ?? '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase('en-US');
+}
+
 async function imageUrlsFor(files) {
   const urls = new Map();
   for (let start = 0; start < files.length; start += 40) {
@@ -180,7 +184,7 @@ async function imageUrlsFor(files) {
           validUrl = null;
         }
       }
-      if (file) urls.set(file.toLocaleLowerCase('en-US'), validUrl);
+      if (file) urls.set(imageFileKey(file), validUrl);
     }
   }
   return urls;
@@ -216,7 +220,7 @@ export function buildEffectCatalog({ rootWikitext, moduleWikitext, categoryWikit
         iconFile: trait.file,
         multiplier: trait.multiplier,
         multiplierRaw: trait.multiplierRaw,
-        iconUrl: imageUrls.get(trait.file.toLocaleLowerCase('en-US')) ?? null,
+        iconUrl: imageUrls.get(imageFileKey(trait.file)) ?? null,
         categories: [row.category],
         sourcePage: tab.page,
         sourcePages: [tab.page],

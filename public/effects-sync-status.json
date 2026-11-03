@@ -1,26 +1,10 @@
 {
-  "lastAttemptAt": "2026-11-03T02:58:20.375Z",
-  "lastSuccessAt": "2026-11-03T02:58:20.375Z",
+  "lastAttemptAt": "2026-11-03T03:28:22.500Z",
+  "lastSuccessAt": "2026-11-03T03:28:22.500Z",
   "status": "success",
   "effectCount": 112,
   "categoryCount": 14,
-  "missingIconCount": 3,
-  "missingIcons": [
-    {
-      "id": "trait:1YR",
-      "name": "1 Year",
-      "iconFile": "1YR_Icon_Fixed.png"
-    },
-    {
-      "id": "trait:burger",
-      "name": "Burger",
-      "iconFile": "Burger_Trait.png"
-    },
-    {
-      "id": "trait:johnPork",
-      "name": "John Pork",
-      "iconFile": "John_Pork_Trait_HD.webp"
-    }
-  ],
+  "missingIconCount": 0,
+  "missingIcons": [],
   "error": null
 }
