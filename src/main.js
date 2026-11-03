@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatIncomeValue, normalizeCatalogText } from './brainrot-catalog.js';
 import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection, snapshotEffect } from './effects.js';
 import './style.css';
+import './brainrot-picker.css';
 
 const STORAGE_KEY = 'vault-inventory-v1';
 const LOCAL_INVENTORY_OWNER_KEY = 'vault-inventory-cloud-owner-v1';
@@ -406,18 +407,17 @@ function updateEffectSelection(picker, selected) {
 }
 
 function itemLabel(item) {
-  const value = item.value ? ` [${escapeHtml(item.value)}]` : '';
   const effects = effectsForItem(item);
   const totalIncome = calculateItemIncome({
     brainrotIncome: Number(item.brainrotIncome ?? item.brainrot?.income ?? 0),
     effects: item.effects ?? [],
     mutations: item.mutations ?? [],
   });
-  const brainrotDisplay = item.brainrotName ? `<span class="item-effect-inline"><span class="effect-chip-copy"><strong>${escapeHtml(item.brainrotName)}</strong><small>${escapeHtml(totalIncome ? formatIncomeValue(totalIncome) : (item.brainrotIncome ? formatIncomeValue(item.brainrotIncome) : 'Income não informado'))}</small></span></span>` : '';
+  const incomeDisplay = item.brainrotIncome ? ` <small class="item-income">${escapeHtml(formatIncomeValue(totalIncome || item.brainrotIncome))}</small>` : '';
   const effectDisplay = effects.length
     ? `<span class="item-effects-inline" aria-label="Efeitos: ${escapeHtml(effects.map((effect) => effect.name).join(', '))}">${effects.map((effect) => `<span class="item-effect-inline">${effectImageMarkup(effect)}<span>${escapeHtml(effect.name)}</span></span>`).join('')}</span>`
     : '';
-  return `${escapeHtml(item.name)}${value}${brainrotDisplay ? `${brainrotDisplay}` : ''}${effectDisplay}`;
+  return `${escapeHtml(item.brainrotName || item.name)}${incomeDisplay}${effectDisplay}`;
 }
 
 async function loadBrainrotCatalog() {
@@ -426,6 +426,8 @@ async function loadBrainrotCatalog() {
     if (!response.ok) throw new Error('Não foi possível carregar o catálogo de Brainrots.');
     const payload = await response.json();
     brainrotCatalog = buildBrainrotCatalog(Array.isArray(payload?.brainrots) ? payload.brainrots : []);
+    const picker = document.querySelector('[data-brainrot-picker]');
+    if (picker) updateBrainrotPicker(picker, selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value), picker.querySelector('#brainrot-search').value);
   } catch (error) {
     console.warn('Catálogo de Brainrots indisponível.', error);
     brainrotCatalog = [];
@@ -511,6 +513,8 @@ function dashboardStockItems() {
 }
 
 function itemSortValue(item) {
+  const income = Number(item.brainrotIncome ?? item.brainrot?.income);
+  if (Number.isFinite(income) && income > 0) return income;
   const value = String(item.value ?? '').trim() || String(item.name ?? '').match(/\[\s*([\d.,]+\s*[kmbt]?)\s*\]/i)?.[1] || '';
   const match = value.match(/([\d.,]+)\s*([kmbt])?/i);
   if (!match) return 0;
@@ -590,15 +594,12 @@ function selectedMutationsFromValue(value = '') {
   }
 }
 
-function renderBrainrotPicker(selected) {
-  const current = selected || selectedBrainrotFromValue(document.querySelector('[data-brainrot-picker] input[name="brainrot"]')?.value || '');
-  const item = current && typeof current === 'object' ? current : brainrotCatalog.find((entry) => entry.id === current) ?? null;
+function renderBrainrotPicker(selected, initialName = '') {
+  const item = selected && typeof selected === 'object' ? selected : null;
   return `<div class="brainrot-picker" data-brainrot-picker>
-    <div class="effect-selected">${item ? `<span class="effect-chip">${item.imageUrl ? `<img class="effect-icon-image" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" decoding="async">` : '<span class="effect-icon-unavailable" aria-label="Ícone indisponível">?</span>'}<span class="effect-chip-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.category || item.rarity || 'Categoria não informada')}</small></span></span>` : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem Brainrot selecionado</strong><small>Pesquise por nome ou categoria</small></span></span>'}</div>
-    <input id="brainrot-search" type="search" autocomplete="off" placeholder="Pesquisar Brainrot..." aria-label="Pesquisar Brainrot">
+    <input id="brainrot-search" name="brainrotSearch" type="search" required autocomplete="off" placeholder="Pesquisar Brainrot..." aria-label="Pesquisar Brainrot" value="${escapeHtml(item?.name ?? initialName)}">
     <div class="effect-suggestions brainrot-suggestions" role="listbox" hidden></div>
-    <input name="brainrot" type="hidden" value="${escapeHtml(JSON.stringify(item ?? null))}">
-    <input name="brainrotIncome" type="number" min="0" step="1" placeholder="Income base / s" value="${escapeHtml(String(item?.income ?? ''))}">
+    <input name="brainrot" type="hidden" value="${escapeHtml(JSON.stringify(item))}">
   </div>`;
 }
 
@@ -610,14 +611,12 @@ function updateBrainrotPicker(picker, selected = null, query = '') {
   ) && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, entry.rarity].join(' ')).includes(normalizedQuery))).slice(0, 8);
   const suggestions = picker.querySelector('.brainrot-suggestions');
   if (matches.length) {
-    suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-brainrot="${escapeHtml(entry.id)}"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || entry.rarity || 'Categoria não informada')} · ${escapeHtml(entry.income ? `${entry.incomeRaw || `${entry.income}`}` : 'Income não informado')}</small></span></button>`).join('');
+    suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-brainrot="${escapeHtml(entry.id)}"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || entry.rarity || 'Categoria não informada')} · ${escapeHtml(entry.income ? entry.incomeRaw || `${entry.income}` : 'Income não informado')}</small></span></button>`).join('');
     suggestions.hidden = !normalizedQuery;
   } else {
     suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(normalizedQuery ? 'Nenhum Brainrot encontrado.' : 'Digite para pesquisar Brainrots.')}</div>`;
     suggestions.hidden = !normalizedQuery;
   }
-  const incomeInput = picker.querySelector('input[name="brainrotIncome"]');
-  if (current && incomeInput && !incomeInput.value) incomeInput.value = String(current.income ?? '');
 }
 
 function renderMutationPicker(selected = []) {
@@ -1034,10 +1033,11 @@ function renderModal() {
     ? '<input type="hidden" name="categoryRebirth" value="">'
     : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label>`;
   const selectedEffects = !isAccount && !isItemAccount && editing ? effectsForItem(editing) : [];
+  const selectedBrainrot = editing?.brainrot ?? (editing?.brainrotId ? brainrotCatalog.find((entry) => entry.id === editing.brainrotId) : null);
   const title = editing ? `Editar ${isAccount || isItemAccount ? 'conta' : 'item'}` : bulkAccount ? 'Novas contas' : `Nova ${isAccount || isItemAccount ? 'conta' : 'item'}`;
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isItemAccount ? 'item-account' : isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}" data-bulk="${bulkAccount}" data-rebirth-items="${rebirthItems}">
-      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : `${itemRebirthField}<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Nome do item<input name="name" required maxlength="80" placeholder="Ex.: DRAGON CANELLONI" value="${escapeHtml(editing?.name ?? '')}"></label><label>Valor<input name="value" maxlength="30" placeholder="Ex.: 520M" value="${escapeHtml(editing?.value ?? '')}"></label><label>Brainrot${renderBrainrotPicker(editing?.brainrot ?? null)}</label><label>Muta&ccedil;&otilde;es${renderMutationPicker(editing?.mutations ?? [])}</label><label>Efeitos${renderEffectPicker(selectedEffects)}</label></div>`}
+      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : `${itemRebirthField}<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Brainrot${renderBrainrotPicker(selectedBrainrot, editing?.brainrotName ?? editing?.name ?? '')}</label><label>Income base / s<input name="brainrotIncome" type="number" min="0" step="any" placeholder="Income base / s" value="${escapeHtml(String(editing?.brainrotIncome ?? selectedBrainrot?.income ?? ''))}"></label><label>Muta&ccedil;&otilde;es${renderMutationPicker(editing?.mutations ?? [])}</label><label>Efeitos${renderEffectPicker(selectedEffects)}</label></div>`}
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alteracoes' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
@@ -1197,20 +1197,21 @@ function saveForm(form) {
     const accountId = previous?.accountId;
     const selectedBrainrot = selectedBrainrotFromValue(values.brainrot ?? '');
     const selectedMutations = selectedMutationsFromValue(values.mutations ?? '');
+    const brainrotName = selectedBrainrot?.name ?? String(values.brainrotSearch ?? '').trim();
     const rawBrainrotIncome = values.brainrotIncome !== undefined ? String(values.brainrotIncome).trim() : '';
     const brainrotIncome = rawBrainrotIncome ? Number(rawBrainrotIncome) : Number(selectedBrainrot?.income ?? previous?.brainrotIncome ?? 0);
     const record = {
       ...previous,
       id: id || makeId(),
-      name: values.name.trim(),
+      name: brainrotName,
       categoryRebirth: values.categoryRebirth ? Number(values.categoryRebirth) : null,
-      value: (values.value ?? '').trim(),
+      value: previous?.value ?? '',
       effects: selectedEffectsFromValue(values.effects ?? ''),
-      brainrot: selectedBrainrot ?? previous?.brainrot ?? null,
-      brainrotId: selectedBrainrot?.id ?? previous?.brainrotId ?? '',
-      brainrotName: selectedBrainrot?.name ?? previous?.brainrotName ?? '',
+      brainrot: selectedBrainrot,
+      brainrotId: selectedBrainrot?.id ?? '',
+      brainrotName,
       brainrotIncome: Number.isFinite(brainrotIncome) ? brainrotIncome : 0,
-      brainrotIncomeRaw: rawBrainrotIncome || selectedBrainrot?.incomeRaw || previous?.brainrotIncomeRaw || '',
+      brainrotIncomeRaw: rawBrainrotIncome || selectedBrainrot?.incomeRaw || '',
       mutations: selectedMutations,
       accountNick: values.accountNick.trim(),
       accountPassword: values.accountPassword,
@@ -1477,9 +1478,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     if (selected) {
       picker.querySelector('input[name="brainrot"]').value = JSON.stringify(selected);
       picker.querySelector('input[name="brainrotIncome"]').value = String(selected.income ?? '');
-      const chip = picker.querySelector('.effect-selected');
-      chip.innerHTML = `<span class="effect-chip">${selected.imageUrl ? `<img class="effect-icon-image" src="${escapeHtml(selected.imageUrl)}" alt="" loading="lazy" decoding="async">` : '<span class="effect-icon-unavailable" aria-label="Ícone indisponível">?</span>'}<span class="effect-chip-copy"><strong>${escapeHtml(selected.name)}</strong><small>${escapeHtml(selected.category || selected.rarity || 'Categoria não informada')}</small></span></span>`;
-      picker.querySelector('#brainrot-search').value = '';
+      picker.querySelector('#brainrot-search').value = selected.name;
       updateBrainrotPicker(picker, selected, '');
     }
     return;
@@ -1517,7 +1516,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     expandedItemAccounts.add(target.dataset.addItemAccount);
     modal = { kind: 'item', account };
     render();
-    document.querySelector('.modal input[name="name"]')?.focus();
+    document.querySelector('.modal input[name="brainrotSearch"]')?.focus();
     return;
   }
   if (target.dataset.toggleItemAccount) {
@@ -1695,7 +1694,11 @@ document.querySelector('#app').addEventListener('input', (event) => {
   if (event.target.id === 'brainrot-search') {
     const picker = event.target.closest('[data-brainrot-picker]');
     const selected = selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value || '');
-    updateBrainrotPicker(picker, selected, event.target.value);
+    if (selected && normalizeCatalogText(event.target.value) !== normalizeCatalogText(selected.name)) {
+      picker.querySelector('input[name="brainrot"]').value = '';
+      picker.closest('form').querySelector('input[name="brainrotIncome"]').value = '';
+    }
+    updateBrainrotPicker(picker, null, event.target.value);
     return;
   }
   if (event.target.id === 'mutation-search') {
