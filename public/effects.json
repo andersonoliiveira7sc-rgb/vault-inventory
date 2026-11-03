@@ -1,0 +1,1462 @@
+{
+  "source": "https://stealabrainrot.fandom.com/wiki/Traits",
+  "syncedAt": "2026-10-27T20:01:01.175Z",
+  "effects": [
+    {
+      "id": "trait::3",
+      "name": ":3",
+      "wikiKey": ":3",
+      "iconFile": "3.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/1/10/3.png/revision/latest?cb=20260313065350",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3A3.png"
+    },
+    {
+      "id": "trait:1YR",
+      "name": "1 Year",
+      "wikiKey": "1YR",
+      "iconFile": "1YR_Icon_Fixed.png",
+      "iconUrl": null,
+      "categories": [
+        "Seasonal / Milestones"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3A1YR_Icon_Fixed.png"
+    },
+    {
+      "id": "trait:10B",
+      "name": "10B",
+      "wikiKey": "10B",
+      "iconFile": "10b.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4c/10b.png/revision/latest?cb=20260314224315",
+      "categories": [
+        "Seasonal / Milestones"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3A10b.png"
+    },
+    {
+      "id": "trait:2026",
+      "name": "26",
+      "wikiKey": "2026",
+      "iconFile": "2026Trait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a7/2026Trait.png/revision/latest?cb=20260313050754",
+      "categories": [
+        "Seasonal / Milestones"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3A2026Trait.png"
+    },
+    {
+      "id": "trait:algeria",
+      "name": "Algeria",
+      "wikiKey": "algeria",
+      "iconFile": "Algeria.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/40/Algeria.png/revision/latest?cb=20260709085338",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AAlgeria.png"
+    },
+    {
+      "id": "trait:argentina",
+      "name": "Argentina",
+      "wikiKey": "argentina",
+      "iconFile": "Argentina.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a2/Argentina.png/revision/latest?cb=20260709082458",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AArgentina.png"
+    },
+    {
+      "id": "trait:auraShades",
+      "name": "Aura Shades",
+      "wikiKey": "auraShades",
+      "iconFile": "Aura Shades.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/44/Aura_Shades.png/revision/latest?cb=20260709130022",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AAura%20Shades.png"
+    },
+    {
+      "id": "trait:australia",
+      "name": "Australia",
+      "wikiKey": "australia",
+      "iconFile": "Australia.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/43/Australia.png/revision/latest?cb=20260709082724",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AAustralia.png"
+    },
+    {
+      "id": "trait:austria",
+      "name": "Austria",
+      "wikiKey": "austria",
+      "iconFile": "Austria.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/7/7f/Austria.png/revision/latest?cb=20260709085359",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AAustria.png"
+    },
+    {
+      "id": "trait:ball",
+      "name": "Ball",
+      "wikiKey": "ball",
+      "iconFile": "Ball.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/7/7b/Ball.png/revision/latest?cb=20260711140433",
+      "categories": [
+        "Seasonal / Other"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABall.png"
+    },
+    {
+      "id": "trait:bee",
+      "name": "Bee",
+      "wikiKey": "bee",
+      "iconFile": "BeeTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4f/BeeTrait.png/revision/latest?cb=20260905131358",
+      "categories": [
+        "Seasonal / Bees"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABeeTrait.png"
+    },
+    {
+      "id": "trait:belgium",
+      "name": "Belgium",
+      "wikiKey": "belgium",
+      "iconFile": "Belgium.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/32/Belgium.png/revision/latest?cb=20260709082619",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABelgium.png"
+    },
+    {
+      "id": "trait:blueBalloon",
+      "name": "Blue Balloon",
+      "wikiKey": "blueBalloon",
+      "iconFile": "BlueBalloon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/f4/BlueBalloon.png/revision/latest?cb=20260321232816",
+      "categories": [
+        "Seasonal / Eid"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABlueBalloon.png"
+    },
+    {
+      "id": "trait:blueEgg",
+      "name": "Blue Egg",
+      "wikiKey": "blueEgg",
+      "iconFile": "BlueEgg.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/f5/BlueEgg.png/revision/latest?cb=20260709115216",
+      "categories": [
+        "Seasonal / Easter"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABlueEgg.png"
+    },
+    {
+      "id": "trait:bosnia",
+      "name": "Bosnia and Herzegovina",
+      "wikiKey": "bosnia",
+      "iconFile": "Bosnia and Herzegovina.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a9/Bosnia_and_Herzegovina.png/revision/latest?cb=20260709082637",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABosnia%20and%20Herzegovina.png"
+    },
+    {
+      "id": "trait:brazil",
+      "name": "Brazil",
+      "wikiKey": "brazil",
+      "iconFile": "Brazil.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/8c/Brazil.png/revision/latest?cb=20250817152030",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABrazil.png"
+    },
+    {
+      "id": "trait:bubbleGum",
+      "name": "Bubblegum",
+      "wikiKey": "bubbleGum",
+      "iconFile": "Bubblegum.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/0/02/Bubblegum.png/revision/latest?cb=20250817153235",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABubblegum.png"
+    },
+    {
+      "id": "trait:bull",
+      "name": "Bull",
+      "wikiKey": "bull",
+      "iconFile": "BullTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/c/c6/BullTrait.png/revision/latest?cb=20260905131430",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABullTrait.png"
+    },
+    {
+      "id": "trait:bunnyEars",
+      "name": "Bunny Ears",
+      "wikiKey": "bunnyEars",
+      "iconFile": "BunnyEars.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/5/5c/BunnyEars.png/revision/latest?cb=20260328200508",
+      "categories": [
+        "Seasonal / Easter"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABunnyEars.png"
+    },
+    {
+      "id": "trait:burger",
+      "name": "Burger",
+      "wikiKey": "burger",
+      "iconFile": "Burger_Trait.png",
+      "iconUrl": null,
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABurger_Trait.png"
+    },
+    {
+      "id": "trait:canada",
+      "name": "Canada",
+      "wikiKey": "canada",
+      "iconFile": "Canada.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a3/Canada.png/revision/latest?cb=20260709082824",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ACanada.png"
+    },
+    {
+      "id": "trait:capeVerde",
+      "name": "Cape Verde",
+      "wikiKey": "capeVerde",
+      "iconFile": "Cape Verde.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/c/cd/Cape_Verde.png/revision/latest?cb=20260709082703",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ACape%20Verde.png"
+    },
+    {
+      "id": "trait:chocolate",
+      "name": "Chocolate",
+      "wikiKey": "chocolate",
+      "iconFile": "ChocolateTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/e/ec/ChocolateTrait.png/revision/latest?cb=20260313052921",
+      "categories": [
+        "Seasonal / Other"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AChocolateTrait.png"
+    },
+    {
+      "id": "trait:crab",
+      "name": "Claws",
+      "wikiKey": "crab",
+      "iconFile": "CrabClaw.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/f6/CrabClaw.png/revision/latest?cb=20250816163855",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ACrabClaw.png"
+    },
+    {
+      "id": "trait:colombia",
+      "name": "Colombia",
+      "wikiKey": "colombia",
+      "iconFile": "ColombiaTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/5/52/ColombiaTrait.png/revision/latest?cb=20260905195532",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AColombiaTrait.png"
+    },
+    {
+      "id": "trait:cometStruck",
+      "name": "Comet-struck",
+      "wikiKey": "cometStruck",
+      "iconFile": "Cometstruck.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/1/15/Cometstruck.webp/revision/latest?cb=20250817153057",
+      "categories": [
+        "Weather"
+      ],
+      "sourcePage": "Traits/Natural Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Natural%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ACometstruck.webp"
+    },
+    {
+      "id": "trait:croatia",
+      "name": "Croatia",
+      "wikiKey": "croatia",
+      "iconFile": "Croatia.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/9/94/Croatia.png/revision/latest?cb=20260709085659",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ACroatia.png"
+    },
+    {
+      "id": "trait:curacao",
+      "name": "Curacao",
+      "wikiKey": "curacao",
+      "iconFile": "Curacao.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/9/95/Curacao.png/revision/latest?cb=20260709082845",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ACuracao.png"
+    },
+    {
+      "id": "trait:czechia",
+      "name": "Czechia",
+      "wikiKey": "czechia",
+      "iconFile": "Czechia.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/e/e2/Czechia.png/revision/latest?cb=20260709082947",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ACzechia.png"
+    },
+    {
+      "id": "trait:disco",
+      "name": "Disco",
+      "wikiKey": "disco",
+      "iconFile": "Disco.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/85/Disco.webp/revision/latest?cb=20250817152243",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ADisco.webp"
+    },
+    {
+      "id": "trait:drCongo",
+      "name": "DR Congo",
+      "wikiKey": "drCongo",
+      "iconFile": "DR Congo.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4f/DR_Congo.png/revision/latest?cb=20260709085322",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ADR%20Congo.png"
+    },
+    {
+      "id": "trait:ecuador",
+      "name": "Ecuador",
+      "wikiKey": "ecuador",
+      "iconFile": "Ecuador.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/b/b2/Ecuador.png/revision/latest?cb=20260709083006",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AEcuador.png"
+    },
+    {
+      "id": "trait:egypt",
+      "name": "Egypt",
+      "wikiKey": "egypt",
+      "iconFile": "Egypt.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/37/Egypt.png/revision/latest?cb=20260709083051",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AEgypt.png"
+    },
+    {
+      "id": "trait:england",
+      "name": "England",
+      "wikiKey": "england",
+      "iconFile": "England.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/21/England.png/revision/latest?cb=20260709083142",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AEngland.png"
+    },
+    {
+      "id": "trait:explosive",
+      "name": "Explosive",
+      "wikiKey": "explosive",
+      "iconFile": "Bombardiro.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4c/Bombardiro.png/revision/latest?cb=20250816170036",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ABombardiro.png"
+    },
+    {
+      "id": "trait:fire",
+      "name": "Fire",
+      "wikiKey": "fire",
+      "iconFile": "Fire.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/30/Fire.png/revision/latest?cb=20260227200928",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AFire.png"
+    },
+    {
+      "id": "trait:fireBee",
+      "name": "Fire Bee",
+      "wikiKey": "fireBee",
+      "iconFile": "FireBeeTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/e/ea/FireBeeTrait.png/revision/latest?cb=20260905131500",
+      "categories": [
+        "Seasonal / Bees"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AFireBeeTrait.png"
+    },
+    {
+      "id": "trait:fireWorks",
+      "name": "Fireworks",
+      "wikiKey": "fireWorks",
+      "iconFile": "Fireworks.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/6/62/Fireworks.png/revision/latest?cb=20250816165900",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AFireworks.png"
+    },
+    {
+      "id": "trait:france",
+      "name": "France",
+      "wikiKey": "france",
+      "iconFile": "France.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/d/de/France.png/revision/latest?cb=20260709083114",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AFrance.png"
+    },
+    {
+      "id": "trait:galactic",
+      "name": "Galactic",
+      "wikiKey": "galactic",
+      "iconFile": "Comet2.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/c/cb/Comet2.png/revision/latest?cb=20250816170135",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AComet2.png"
+    },
+    {
+      "id": "trait:germany",
+      "name": "Germany",
+      "wikiKey": "germany",
+      "iconFile": "Germany.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/9/9b/Germany.png/revision/latest?cb=20260709085449",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AGermany.png"
+    },
+    {
+      "id": "trait:ghana",
+      "name": "Ghana",
+      "wikiKey": "ghana",
+      "iconFile": "Ghana.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/88/Ghana.png/revision/latest?cb=20260709085505",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AGhana.png"
+    },
+    {
+      "id": "trait:glitch",
+      "name": "Glitched",
+      "wikiKey": "glitch",
+      "iconFile": "Glitch.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/0/01/Glitch.png/revision/latest?cb=20250816163516",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AGlitch.png"
+    },
+    {
+      "id": "trait:granny",
+      "name": "Granny",
+      "wikiKey": "granny",
+      "iconFile": "Granny.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d9/Granny.png/revision/latest?cb=20260321232830",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AGranny.png"
+    },
+    {
+      "id": "trait:greenBalloon",
+      "name": "Green Balloon",
+      "wikiKey": "greenBalloon",
+      "iconFile": "GreenBalloon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/2f/GreenBalloon.png/revision/latest?cb=20260321232802",
+      "categories": [
+        "Seasonal / Eid"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AGreenBalloon.png"
+    },
+    {
+      "id": "trait:greenEgg",
+      "name": "Green Egg",
+      "wikiKey": "greenEgg",
+      "iconFile": "GreenEgg.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/84/GreenEgg.png/revision/latest?cb=20260709115207",
+      "categories": [
+        "Seasonal / Easter"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AGreenEgg.png"
+    },
+    {
+      "id": "trait:haiti",
+      "name": "Haiti",
+      "wikiKey": "haiti",
+      "iconFile": "Haiti.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/28/Haiti.png/revision/latest?cb=20260709085522",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AHaiti.png"
+    },
+    {
+      "id": "trait:halo",
+      "name": "Halo",
+      "wikiKey": "halo",
+      "iconFile": "HaloTraitIcon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/e/eb/HaloTraitIcon.png/revision/latest?cb=20260314223649",
+      "categories": [
+        "Seasonal / Mutation"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AHaloTraitIcon.png"
+    },
+    {
+      "id": "trait:iceBee",
+      "name": "Ice Bee",
+      "wikiKey": "iceBee",
+      "iconFile": "IceBeeTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a4/IceBeeTrait.png/revision/latest?cb=20260905131537",
+      "categories": [
+        "Seasonal / Bees"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AIceBeeTrait.png"
+    },
+    {
+      "id": "trait:indonesia",
+      "name": "Indonesian",
+      "wikiKey": "indonesia",
+      "iconFile": "Indonesian.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/6/61/Indonesian.png/revision/latest?cb=20251112202133",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AIndonesian.png"
+    },
+    {
+      "id": "trait:iran",
+      "name": "Iran",
+      "wikiKey": "iran",
+      "iconFile": "Iran.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d1/Iran.png/revision/latest?cb=20260709085539",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AIran.png"
+    },
+    {
+      "id": "trait:iraq",
+      "name": "Iraq",
+      "wikiKey": "iraq",
+      "iconFile": "Iraq.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/c/c4/Iraq.png/revision/latest?cb=20260709085554",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AIraq.png"
+    },
+    {
+      "id": "trait:ivoryCoast",
+      "name": "Ivory Coast",
+      "wikiKey": "ivoryCoast",
+      "iconFile": "Ivory Coast.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/81/Ivory_Coast.png/revision/latest?cb=20260709082758",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AIvory%20Coast.png"
+    },
+    {
+      "id": "trait:jackOlanternPet",
+      "name": "Jack O' Lantern Pet",
+      "wikiKey": "jackOlanternPet",
+      "iconFile": "Jack-o-Lantern Pet Trait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/7/77/Jack-o-Lantern_Pet_Trait.png/revision/latest?cb=20260314223828",
+      "categories": [
+        "Seasonal / Halloween"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AJack-o-Lantern%20Pet%20Trait.png"
+    },
+    {
+      "id": "trait:japan",
+      "name": "Japan",
+      "wikiKey": "japan",
+      "iconFile": "Japan.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/fc/Japan.png/revision/latest?cb=20260709085610",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AJapan.png"
+    },
+    {
+      "id": "trait:job",
+      "name": "Job Application",
+      "wikiKey": "job",
+      "iconFile": "JobTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/1/12/JobTrait.png/revision/latest?cb=20260825104745",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AJobTrait.png"
+    },
+    {
+      "id": "trait:johnPork",
+      "name": "John Pork",
+      "wikiKey": "johnPork",
+      "iconFile": "John_Pork_Trait_HD.webp",
+      "iconUrl": null,
+      "categories": [
+        "OG"
+      ],
+      "sourcePage": "Traits/OG",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/OG",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AJohn_Pork_Trait_HD.webp"
+    },
+    {
+      "id": "trait:jordan",
+      "name": "Jordan",
+      "wikiKey": "jordan",
+      "iconFile": "Jordan.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/e/e4/Jordan.png/revision/latest?cb=20260709085625",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AJordan.png"
+    },
+    {
+      "id": "trait:lightning",
+      "name": "Lightning",
+      "wikiKey": "lightning",
+      "iconFile": "Dragon.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/f3/Dragon.webp/revision/latest?cb=20250823204444",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ADragon.webp"
+    },
+    {
+      "id": "trait:lucky",
+      "name": "Lucky",
+      "wikiKey": "lucky",
+      "iconFile": "Lucky.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a6/Lucky.png/revision/latest?cb=20260314200545",
+      "categories": [
+        "Seasonal / Other"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ALucky.png"
+    },
+    {
+      "id": "trait:hat",
+      "name": "Matteo Hat",
+      "wikiKey": "hat",
+      "iconFile": "MatteoHat.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d3/MatteoHat.png/revision/latest?cb=20250817151555",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AMatteoHat.png"
+    },
+    {
+      "id": "trait:meowl",
+      "name": "Meowl",
+      "wikiKey": "meowl",
+      "iconFile": "ICON Meowl.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/f9/ICON_Meowl.png/revision/latest?cb=20260313051356",
+      "categories": [
+        "OG"
+      ],
+      "sourcePage": "Traits/OG",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/OG",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AICON%20Meowl.png"
+    },
+    {
+      "id": "trait:mexico",
+      "name": "Mexico",
+      "wikiKey": "mexico",
+      "iconFile": "Mexico.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/0/0a/Mexico.png/revision/latest?cb=20260709081706",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AMexico.png"
+    },
+    {
+      "id": "trait:morocco",
+      "name": "Morocco",
+      "wikiKey": "morocco",
+      "iconFile": "Morocco.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/e/e4/Morocco.png/revision/latest?cb=20260709081650",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AMorocco.png"
+    },
+    {
+      "id": "trait:netherlands",
+      "name": "Netherlands",
+      "wikiKey": "netherlands",
+      "iconFile": "Netherlands.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/32/Netherlands.png/revision/latest?cb=20260709081628",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ANetherlands.png"
+    },
+    {
+      "id": "trait:newZealand",
+      "name": "New Zealand",
+      "wikiKey": "newZealand",
+      "iconFile": "New Zealand.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d9/New_Zealand.png/revision/latest?cb=20260709081604",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ANew%20Zealand.png"
+    },
+    {
+      "id": "trait:norway",
+      "name": "Norway",
+      "wikiKey": "norway",
+      "iconFile": "Norway.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/0/0f/Norway.png/revision/latest?cb=20260709081538",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ANorway.png"
+    },
+    {
+      "id": "trait:nyan",
+      "name": "Nyan",
+      "wikiKey": "nyan",
+      "iconFile": "Nyan.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/9/92/Nyan.png/revision/latest?cb=20250816165016",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ANyan.png"
+    },
+    {
+      "id": "trait:orangeBalloon",
+      "name": "Orange Balloon",
+      "wikiKey": "orangeBalloon",
+      "iconFile": "OrangeBalloon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/47/OrangeBalloon.png/revision/latest?cb=20260321232750",
+      "categories": [
+        "Seasonal / Eid"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AOrangeBalloon.png"
+    },
+    {
+      "id": "trait:orangeEgg",
+      "name": "Orange Egg",
+      "wikiKey": "orangeEgg",
+      "iconFile": "OrangeEgg.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/f9/OrangeEgg.png/revision/latest?cb=20260709115156",
+      "categories": [
+        "Seasonal / Easter"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AOrangeEgg.png"
+    },
+    {
+      "id": "trait:paint",
+      "name": "Paint",
+      "wikiKey": "paint",
+      "iconFile": "Chicleteirabicicleteira.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/28/Chicleteirabicicleteira.png/revision/latest?cb=20250915234054",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AChicleteirabicicleteira.png"
+    },
+    {
+      "id": "trait:panama",
+      "name": "Panama",
+      "wikiKey": "panama",
+      "iconFile": "Panama.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/3f/Panama.png/revision/latest?cb=20260709081727",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3APanama.png"
+    },
+    {
+      "id": "trait:paraguay",
+      "name": "Paraguay",
+      "wikiKey": "paraguay",
+      "iconFile": "Paraguay.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/5/57/Paraguay.png/revision/latest?cb=20260709081750",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AParaguay.png"
+    },
+    {
+      "id": "trait:pinkBalloon",
+      "name": "Pink Balloon",
+      "wikiKey": "pinkBalloon",
+      "iconFile": "PinkBalloon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/2c/PinkBalloon.png/revision/latest?cb=20260321232722",
+      "categories": [
+        "Seasonal / Eid"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3APinkBalloon.png"
+    },
+    {
+      "id": "trait:pinkEgg",
+      "name": "Pink Egg",
+      "wikiKey": "pinkEgg",
+      "iconFile": "PinkEgg.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d0/PinkEgg.png/revision/latest?cb=20260709115142",
+      "categories": [
+        "Seasonal / Easter"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3APinkEgg.png"
+    },
+    {
+      "id": "trait:portugal",
+      "name": "Portugal",
+      "wikiKey": "portugal",
+      "iconFile": "Portugal.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/1/12/Portugal.png/revision/latest?cb=20260709085136",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3APortugal.png"
+    },
+    {
+      "id": "trait:qatar",
+      "name": "Qatar",
+      "wikiKey": "qatar",
+      "iconFile": "Qatar.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/81/Qatar.png/revision/latest?cb=20260709085157",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AQatar.png"
+    },
+    {
+      "id": "trait:queenBee",
+      "name": "Queen Bee",
+      "wikiKey": "queenBee",
+      "iconFile": "QueenBeeTrait.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/48/QueenBeeTrait.png/revision/latest?cb=20260905131602",
+      "categories": [
+        "Seasonal / Bees"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AQueenBeeTrait.png"
+    },
+    {
+      "id": "trait:rainbowBalloon",
+      "name": "Rainbow Balloon",
+      "wikiKey": "rainbowBalloon",
+      "iconFile": "RainbowBalloon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a6/RainbowBalloon.png/revision/latest?cb=20260321232738",
+      "categories": [
+        "Seasonal / Eid"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ARainbowBalloon.png"
+    },
+    {
+      "id": "trait:redBalloon",
+      "name": "Red Balloon",
+      "wikiKey": "redBalloon",
+      "iconFile": "RedBalloon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/2e/RedBalloon.png/revision/latest?cb=20260321232700",
+      "categories": [
+        "Seasonal / Eid"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ARedBalloon.png"
+    },
+    {
+      "id": "trait:reindeerPet",
+      "name": "Reindeer Pet",
+      "wikiKey": "reindeerPet",
+      "iconFile": "Reindeer.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/24/Reindeer.png/revision/latest?cb=20260313051903",
+      "categories": [
+        "Seasonal / Christmas"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AReindeer.png"
+    },
+    {
+      "id": "trait:RIPtombstone",
+      "name": "RIP Gravestone",
+      "wikiKey": "RIPtombstone",
+      "iconFile": "GraveYard-RIP-Tombstone.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/7/75/GraveYard-RIP-Tombstone.png/revision/latest?cb=20260314224005",
+      "categories": [
+        "Seasonal / Halloween"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AGraveYard-RIP-Tombstone.png"
+    },
+    {
+      "id": "trait:rose",
+      "name": "Rose",
+      "wikiKey": "rose",
+      "iconFile": "rose.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4f/Rose.png/revision/latest?cb=20260709130047",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3Arose.png"
+    },
+    {
+      "id": "trait:santaHat",
+      "name": "Santa Hat",
+      "wikiKey": "santaHat",
+      "iconFile": "SantaHatIcon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/5/5d/SantaHatIcon.png/revision/latest?cb=20260313052028",
+      "categories": [
+        "Seasonal / Christmas"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASantaHatIcon.png"
+    },
+    {
+      "id": "trait:saudiArabia",
+      "name": "Saudi Arabia",
+      "wikiKey": "saudiArabia",
+      "iconFile": "Saudi Arabia.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/1/1f/Saudi_Arabia.png/revision/latest?cb=20260709085218",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASaudi%20Arabia.png"
+    },
+    {
+      "id": "trait:scotland",
+      "name": "Scotland",
+      "wikiKey": "scotland",
+      "iconFile": "Scotland.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/27/Scotland.png/revision/latest?cb=20260709085239",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AScotland.png"
+    },
+    {
+      "id": "trait:senegal",
+      "name": "Senegal",
+      "wikiKey": "senegal",
+      "iconFile": "Senegal.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/22/Senegal.png/revision/latest?cb=20260709085255",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASenegal.png"
+    },
+    {
+      "id": "trait:sharkFin",
+      "name": "Shark Fin",
+      "wikiKey": "sharkFin",
+      "iconFile": "Shark Fin.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4d/Shark_Fin.webp/revision/latest?cb=20250817152529",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AShark%20Fin.webp"
+    },
+    {
+      "id": "trait:extinct",
+      "name": "Skeleton",
+      "wikiKey": "extinct",
+      "iconFile": "Extincty.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/49/Extincty.png/revision/latest?cb=20260314224209",
+      "categories": [
+        "Seasonal / Other"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AExtincty.png"
+    },
+    {
+      "id": "trait:skibidi",
+      "name": "Skibidi",
+      "wikiKey": "skibidi",
+      "iconFile": "SkibidiIcon.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/7/7b/SkibidiIcon.png/revision/latest?cb=20260313051718",
+      "categories": [
+        "OG"
+      ],
+      "sourcePage": "Traits/OG",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/OG",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASkibidiIcon.png"
+    },
+    {
+      "id": "trait:sleepy",
+      "name": "Sleepy",
+      "wikiKey": "sleepy",
+      "iconFile": "Sleepy.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/ab/Sleepy.webp/revision/latest?cb=20250823201344",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASleepy.webp"
+    },
+    {
+      "id": "trait:snowy",
+      "name": "Snowy",
+      "wikiKey": "snowy",
+      "iconFile": "Snowy.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/a7/Snowy.png/revision/latest?cb=20250817152901",
+      "categories": [
+        "Weather"
+      ],
+      "sourcePage": "Traits/Natural Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Natural%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASnowy.png"
+    },
+    {
+      "id": "trait:sombrero",
+      "name": "Sombrero",
+      "wikiKey": "sombrero",
+      "iconFile": "Mexico Hat.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/f/f5/Mexico_Hat.png/revision/latest?cb=20260314224412",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AMexico%20Hat.png"
+    },
+    {
+      "id": "trait:southAfrica",
+      "name": "South Africa",
+      "wikiKey": "southAfrica",
+      "iconFile": "South Africa.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/e/ef/South_Africa.png/revision/latest?cb=20260709081808",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASouth%20Africa.png"
+    },
+    {
+      "id": "trait:southKorea",
+      "name": "South Korea",
+      "wikiKey": "southKorea",
+      "iconFile": "South Korea.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/9/9c/South_Korea.png/revision/latest?cb=20260709081825",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASouth%20Korea.png"
+    },
+    {
+      "id": "trait:spain",
+      "name": "Spain",
+      "wikiKey": "spain",
+      "iconFile": "Spain.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/5/58/Spain.png/revision/latest?cb=20260709081843",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASpain.png"
+    },
+    {
+      "id": "trait:spider",
+      "name": "Spider",
+      "wikiKey": "spider",
+      "iconFile": "Spider.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/a/ad/Spider.webp/revision/latest?cb=20250830230913",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASpider.webp"
+    },
+    {
+      "id": "trait:strawberry",
+      "name": "Strawberry",
+      "wikiKey": "strawberry",
+      "iconFile": "Strawberry.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/6/6d/Strawberry.png/revision/latest?cb=20260314223544",
+      "categories": [
+        "OG"
+      ],
+      "sourcePage": "Traits/OG",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/OG",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AStrawberry.png"
+    },
+    {
+      "id": "trait:sun",
+      "name": "Sun",
+      "wikiKey": "sun",
+      "iconFile": "Summer Hour.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/0/09/Summer_Hour.png/revision/latest?cb=20260630210146",
+      "categories": [
+        "Seasonal / Other"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASummer%20Hour.png"
+    },
+    {
+      "id": "trait:sweden",
+      "name": "Sweden",
+      "wikiKey": "sweden",
+      "iconFile": "Sweden.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/9/98/Sweden.png/revision/latest?cb=20260709081912",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASweden.png"
+    },
+    {
+      "id": "trait:switzerland",
+      "name": "Switzerland",
+      "wikiKey": "switzerland",
+      "iconFile": "Switzerland.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/0/01/Switzerland.png/revision/latest?cb=20260709081929",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ASwitzerland.png"
+    },
+    {
+      "id": "trait:taco",
+      "name": "Taco",
+      "wikiKey": "taco",
+      "iconFile": "Taco.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4d/Taco.png/revision/latest?cb=20250816162351",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ATaco.png"
+    },
+    {
+      "id": "trait:tie",
+      "name": "Tie",
+      "wikiKey": "tie",
+      "iconFile": "Tie.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/8d/Tie.png/revision/latest?cb=20251004125924",
+      "categories": [
+        "Rituals"
+      ],
+      "sourcePage": "Traits/Ritual",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Ritual",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ATie.png"
+    },
+    {
+      "id": "trait:tunisia",
+      "name": "Tunisia",
+      "wikiKey": "tunisia",
+      "iconFile": "Tunisia.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/0/08/Tunisia.png/revision/latest?cb=20260709081947",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ATunisia.png"
+    },
+    {
+      "id": "trait:turkey",
+      "name": "Turkey",
+      "wikiKey": "turkey",
+      "iconFile": "Turkey.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/b/b3/Turkey.png/revision/latest?cb=20260709082005",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3ATurkey.png"
+    },
+    {
+      "id": "trait:UFO",
+      "name": "UFO",
+      "wikiKey": "UFO",
+      "iconFile": "Alienevent.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/38/Alienevent.webp/revision/latest?cb=20250823200814",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AAlienevent.webp"
+    },
+    {
+      "id": "trait:unitedStates",
+      "name": "United States",
+      "wikiKey": "unitedStates",
+      "iconFile": "United States.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/32/United_States.png/revision/latest?cb=20260709082055",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AUnited%20States.png"
+    },
+    {
+      "id": "trait:uruguay",
+      "name": "Uruguay",
+      "wikiKey": "uruguay",
+      "iconFile": "Uruguay.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/2/29/Uruguay.png/revision/latest?cb=20260709082111",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AUruguay.png"
+    },
+    {
+      "id": "trait:uzbekistan",
+      "name": "Uzbekistan",
+      "wikiKey": "uzbekistan",
+      "iconFile": "Uzbekistan.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/1/14/Uzbekistan.png/revision/latest?cb=20260709082132",
+      "categories": [
+        "Country"
+      ],
+      "sourcePage": "Traits/Country Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Country%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AUzbekistan.png"
+    },
+    {
+      "id": "trait:wet",
+      "name": "Wet",
+      "wikiKey": "wet",
+      "iconFile": "Wet.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/b/be/Wet.png/revision/latest?cb=20250817152946",
+      "categories": [
+        "Weather"
+      ],
+      "sourcePage": "Traits/Natural Events",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Natural%20Events",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AWet.png"
+    },
+    {
+      "id": "trait:witchingHour",
+      "name": "Witch Hat",
+      "wikiKey": "witchingHour",
+      "iconFile": "Witchhat.webp",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/3/39/Witchhat.webp/revision/latest?cb=20251014023329",
+      "categories": [
+        "Seasonal / Halloween"
+      ],
+      "sourcePage": "Traits/Seasonal",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/Seasonal",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AWitchhat.webp"
+    },
+    {
+      "id": "trait:zombie",
+      "name": "Zombie",
+      "wikiKey": "zombie",
+      "iconFile": "EvilTungTungSahur.png",
+      "iconUrl": "https://static.wikia.nocookie.net/stealabr/images/8/83/EvilTungTungSahur.png/revision/latest?cb=20250816162831",
+      "categories": [
+        "AA Exclusive"
+      ],
+      "sourcePage": "Traits/AA_Exclusive",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Traits/AA_Exclusive",
+      "sourceIconUrl": "https://stealabrainrot.fandom.com/wiki/File%3AEvilTungTungSahur.png"
+    }
+  ]
+}
