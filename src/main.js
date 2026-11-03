@@ -1,7 +1,7 @@
 import readXlsxFile from 'read-excel-file/browser';
 import { createClient } from '@supabase/supabase-js';
 import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatIncomeValue, normalizeCatalogText } from './brainrot-catalog.js';
-import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection, snapshotEffect } from './effects.js';
+import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection } from './effects.js';
 import './style.css';
 import './brainrot-picker.css';
 
@@ -372,42 +372,168 @@ function effectPickerStatusText() {
   return `Catálogo sincronizado em ${formatted} · ${effectCatalog.length} efeitos.`;
 }
 
-function renderEffectChips(selected) {
-  return selected.map((effect) => `<span class="effect-chip">${effectImageMarkup(effect, 'effect-icon-small')}<span class="effect-chip-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories?.join(' · ') || 'Categoria indisponível')}</small></span><button type="button" data-remove-effect="${escapeHtml(effect.id)}" aria-label="Remover efeito ${escapeHtml(effect.name)}">×</button></span>`).join('');
-}
-
-function renderEffectPicker(selected) {
-  const snapshots = normalizeEffectSnapshots(selected, effectCatalog);
-  return `<div class="effect-picker" data-effect-picker><div class="effect-selected">${renderEffectChips(snapshots)}</div><input id="effect-search" type="search" autocomplete="off" placeholder="Pesquisar efeito..." aria-label="Pesquisar efeito"><div class="effect-catalog-status" role="status">${escapeHtml(effectPickerStatusText())}</div><div class="effect-suggestions" role="listbox" hidden></div><input name="effects" type="hidden" value="${escapeHtml(JSON.stringify(snapshots))}"></div>`;
-}
-
-function updateEffectPicker(picker, selected, query = '', showDefault = false) {
-  const normalizedQuery = normalizeSearchText(query);
-  const selectedIds = new Set(selected.map((effect) => effect.id));
-  const matches = effectCatalog.filter((effect) => !selectedIds.has(effect.id)
-    && (!normalizedQuery || normalizeSearchText([effect.name, ...effect.categories].join(' ')).includes(normalizedQuery)))
-    .slice(0, 10);
-  const suggestions = picker.querySelector('.effect-suggestions');
-  if (matches.length) {
-    suggestions.innerHTML = matches.map((effect) => `<button type="button" class="effect-suggestion" role="option" data-select-effect="${escapeHtml(effect.id)}">${effectImageMarkup(effect, 'effect-icon-small')}<span class="effect-suggestion-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories.join(' · '))}</small></span></button>`).join('');
-    suggestions.hidden = !normalizedQuery && !showDefault;
-  } else {
-    const message = effectCatalogLoading ? 'Carregando efeitos…' : normalizedQuery ? 'Nenhum efeito encontrado.' : effectCatalog.length ? 'Digite para pesquisar efeitos.' : 'O catálogo não está disponível.';
-    suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(message)}</div>`;
-    suggestions.hidden = !normalizedQuery && !showDefault;
+function selectedModifiers(effects, mutations, order = []) {
+  const entries = [
+    ...effects.map((entry) => ({ type: 'effect', entry })),
+    ...mutations.map((entry) => ({ type: 'mutation', entry })),
+  ];
+  const byKey = new Map(entries.map((modifier) => [`${modifier.type}:${modifier.entry.id}`, modifier]));
+  const selected = [];
+  const seen = new Set();
+  for (const modifier of Array.isArray(order) ? order : []) {
+    const key = `${modifier?.type}:${modifier?.id}`;
+    if (byKey.has(key) && !seen.has(key)) {
+      selected.push(byKey.get(key));
+      seen.add(key);
+    }
   }
-  const status = picker.querySelector('.effect-catalog-status');
-  status.textContent = effectPickerStatusText();
+  for (const modifier of [...entries.filter((entry) => entry.type === 'mutation'), ...entries.filter((entry) => entry.type === 'effect')]) {
+    const key = `${modifier.type}:${modifier.entry.id}`;
+    if (!seen.has(key)) {
+      selected.push(modifier);
+      seen.add(key);
+    }
+  }
+  return selected;
 }
 
-function updateEffectSelection(picker, selected) {
-  const snapshots = normalizeEffectSnapshots(selected, effectCatalog);
-  picker.querySelector('.effect-selected').innerHTML = renderEffectChips(snapshots);
-  picker.querySelector('input[name="effects"]').value = JSON.stringify(snapshots);
-  const searchInput = picker.querySelector('#effect-search');
-  searchInput.value = '';
-  updateEffectPicker(picker, snapshots);
-  searchInput.focus();
+function compactIncome(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return '—';
+  const scale = numeric >= 1e6 ? 1e6 : numeric >= 1e3 ? 1e3 : 1;
+  const suffix = scale === 1e6 ? 'M' : scale === 1e3 ? 'K' : '';
+  return `${Number((numeric / scale).toFixed(2))}${suffix}`;
+}
+
+function modifierMultiplier(modifier) {
+  const value = Number(modifier.entry.multiplier ?? modifier.entry.value ?? 1);
+  return Number.isFinite(value) ? value : 1;
+}
+
+function renderModifierIcons(modifiers, size = 'large', interactive = true) {
+  return modifiers.map(({ type, entry }) => {
+    const image = type === 'mutation' ? mutationImageMarkup(entry) : effectImageMarkup(entry, 'effect-icon-small');
+    const multiplier = modifierMultiplier({ entry });
+    const label = `${type === 'mutation' ? 'MUTAÇÃO' : 'EFEITO'}: ${entry.name} · X${multiplier}`;
+    return interactive
+      ? `<button type="button" class="modifier-icon modifier-icon-${size}" data-remove-modifier-type="${type}" data-remove-modifier-id="${escapeHtml(entry.id)}" title="${escapeHtml(label)}" aria-label="REMOVER ${escapeHtml(label)}">${image}<span class="modifier-icon-remove" aria-hidden="true">×</span></button>`
+      : `<span class="modifier-icon-display modifier-icon-${size}" title="${escapeHtml(label)}">${image}</span>`;
+  }).join('');
+}
+
+function renderModifierPreview(brainrotName, baseIncome, effects, mutations, order) {
+  const modifiers = selectedModifiers(effects, mutations, order);
+  const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
+  const income = totalIncome ? ` [${compactIncome(totalIncome)}]` : '';
+  const modifierIcons = modifiers.length
+    ? ` <span class="modifier-preview-separator">-</span> <span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span>`
+    : '';
+  const mutationFactors = mutations.length
+    ? mutations.map((mutation) => `${mutation.name} X${modifierMultiplier({ entry: mutation })}`).join(' × ')
+    : 'X1';
+  const effectFactors = effects.length
+    ? effects.map((effect) => `${effect.name} X${modifierMultiplier({ entry: effect })}`).join(' + ')
+    : 'X0';
+  const calculation = totalIncome && modifiers.length
+    ? `<small class="modifier-calculation">BASE ${compactIncome(baseIncome)}/S × (MUTAÇÕES ${mutationFactors} + EFEITOS ${effectFactors}) = ${compactIncome(totalIncome)}/S</small>`
+    : '';
+  return `<div class="modifier-preview" role="status"><strong>${escapeHtml(brainrotName || 'SELECIONE UM BRAINROT')}${income}</strong>${modifierIcons}</div>${calculation}`;
+}
+
+function renderModifierPicker(effects = [], mutations = [], order = [], brainrotName = '', baseIncome = 0) {
+  const selectedEffects = normalizeEffectSnapshots(effects, effectCatalog);
+  const selectedMutations = buildMutationCatalog(mutations);
+  const modifiers = selectedModifiers(selectedEffects, selectedMutations, order);
+  return `<div class="modifier-picker" data-modifier-picker>
+    <div class="modifier-selected" aria-label="MODIFICADORES SELECIONADOS">${renderModifierIcons(modifiers)}</div>
+    <input id="modifier-search" type="search" autocomplete="off" placeholder="PESQUISAR MUTAÇÃO OU EFEITO..." aria-label="PESQUISAR MUTAÇÃO OU EFEITO" aria-controls="modifier-suggestions" aria-expanded="false">
+    <div class="modifier-catalog-status" role="status">${escapeHtml(`${mutationPickerStatusText()} · ${effectPickerStatusText()}`)}</div>
+    <div id="modifier-suggestions" class="effect-suggestions modifier-suggestions" role="listbox" hidden></div>
+    <div class="modifier-preview-wrap">${renderModifierPreview(brainrotName, baseIncome, selectedEffects, selectedMutations, order)}</div>
+    <input name="effects" type="hidden" value="${escapeHtml(JSON.stringify(selectedEffects))}">
+    <input name="mutations" type="hidden" value="${escapeHtml(JSON.stringify(selectedMutations))}">
+    <input name="modifierOrder" type="hidden" value="${escapeHtml(JSON.stringify(modifiers.map(({ type, entry }) => ({ type, id: entry.id }))))}">
+  </div>`;
+}
+
+function updateModifierSummary(form) {
+  const picker = form.querySelector('[data-modifier-picker]');
+  if (!picker) return;
+  const effects = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value);
+  const mutations = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
+  const order = modifierOrderFromValue(picker.querySelector('input[name="modifierOrder"]').value);
+  const selectedBrainrot = selectedBrainrotFromValue(form.querySelector('input[name="brainrot"]').value || '');
+  const brainrotName = selectedBrainrot?.name ?? form.querySelector('#brainrot-search').value.trim();
+  const baseIncome = Number(form.querySelector('input[name="brainrotIncome"]').value) || 0;
+  picker.querySelector('.modifier-preview-wrap').innerHTML = renderModifierPreview(brainrotName, baseIncome, effects, mutations, order);
+}
+
+function updateModifierPicker(picker, query = '') {
+  const normalizedQuery = normalizeCatalogText(query);
+  const effects = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value);
+  const mutations = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
+  const order = modifierOrderFromValue(picker.querySelector('input[name="modifierOrder"]').value);
+  const selectedIds = new Set(selectedModifiers(effects, mutations, order).map(({ type, entry }) => `${type}:${entry.id}`));
+  const matches = [
+    ...mutationCatalog.filter((entry) => !selectedIds.has(`mutation:${entry.id}`)
+      && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, ...(entry.categories ?? [])].join(' ')).includes(normalizedQuery)))
+      .map((entry) => ({ type: 'mutation', entry })),
+    ...effectCatalog.filter((entry) => !selectedIds.has(`effect:${entry.id}`)
+      && (!normalizedQuery || normalizeCatalogText([entry.name, ...entry.categories].join(' ')).includes(normalizedQuery)))
+      .map((entry) => ({ type: 'effect', entry })),
+  ].slice(0, 10);
+  const suggestions = picker.querySelector('.modifier-suggestions');
+  if (matches.length) {
+    suggestions.innerHTML = matches.map(({ type, entry }) => {
+      const image = type === 'mutation' ? mutationImageMarkup(entry) : effectImageMarkup(entry, 'effect-icon-small');
+      const detail = type === 'mutation'
+        ? `${entry.category} · ${entry.multiplierRaw || `X${entry.multiplier}`}`
+        : (entry.categories ?? []).join(' · ');
+      return `<button type="button" class="effect-suggestion" role="option" data-select-modifier-type="${type}" data-select-modifier-id="${escapeHtml(entry.id)}">${image}<span class="effect-suggestion-copy"><strong>${escapeHtml(type === 'mutation' ? `MUTAÇÃO · ${entry.name}` : `EFEITO · ${entry.name}`)}</strong><small>${escapeHtml(detail)}</small></span></button>`;
+    }).join('');
+    suggestions.hidden = !normalizedQuery;
+  } else {
+    const message = normalizedQuery ? 'NENHUMA MUTAÇÃO OU EFEITO ENCONTRADO.' : 'DIGITE PARA PESQUISAR.';
+    suggestions.innerHTML = `<div class="effect-search-empty">${message}</div>`;
+    suggestions.hidden = !normalizedQuery;
+  }
+  picker.querySelector('#modifier-search').setAttribute('aria-expanded', String(!suggestions.hidden));
+  picker.querySelector('.modifier-catalog-status').textContent = `${mutationPickerStatusText()} · ${effectPickerStatusText()}`;
+}
+
+function updateModifierSelection(picker, type, id, remove = false) {
+  let effects = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value);
+  let mutations = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
+  let order = modifierOrderFromValue(picker.querySelector('input[name="modifierOrder"]').value);
+  if (remove) {
+    if (type === 'effect') effects = effects.filter((entry) => entry.id !== id);
+    else mutations = mutations.filter((entry) => entry.id !== id);
+    order = order.filter((entry) => entry.type !== type || entry.id !== id);
+  } else if (type === 'effect') {
+    const selected = effectCatalog.find((entry) => entry.id === id);
+    if (selected && !effects.some((entry) => entry.id === id)) {
+      effects.push(selected);
+      order.push({ type, id });
+    }
+  } else {
+    const selected = mutationCatalog.find((entry) => entry.id === id);
+    if (selected && !mutations.some((entry) => entry.id === id)) {
+      mutations.push(selected);
+      order.push({ type, id });
+    }
+  }
+  effects = normalizeEffectSnapshots(effects, effectCatalog);
+  mutations = buildMutationCatalog(mutations);
+  const modifiers = selectedModifiers(effects, mutations, order);
+  picker.querySelector('input[name="effects"]').value = JSON.stringify(effects);
+  picker.querySelector('input[name="mutations"]').value = JSON.stringify(mutations);
+  picker.querySelector('input[name="modifierOrder"]').value = JSON.stringify(modifiers.map(({ type: modifierType, entry }) => ({ type: modifierType, id: entry.id })));
+  picker.querySelector('.modifier-selected').innerHTML = renderModifierIcons(modifiers);
+  const search = picker.querySelector('#modifier-search');
+  search.value = '';
+  updateModifierPicker(picker);
+  updateModifierSummary(picker.closest('form'));
+  search.focus();
 }
 
 function itemLabel(item) {
@@ -416,18 +542,15 @@ function itemLabel(item) {
   const brainrotIncome = Number(item.brainrotIncome ?? item.brainrot?.income ?? 0);
   const totalIncome = calculateItemIncome({
     brainrotIncome,
-    effects: item.effects ?? [],
+    effects,
     mutations,
   });
-  const incomeDisplay = totalIncome ? ` <small class="item-income">[${escapeHtml(formatIncomeValue(totalIncome).replace(/^\$/, '').replace(/\/s$/, '').replace(/\.00(?=[KMBT]$)/, ''))}]</small>` : '';
-  const modifiers = [
-    ...mutations.map((mutation) => `<span>${escapeHtml(mutation.name)}</span>`),
-    ...effects.map((effect) => `<span class="item-effect-inline">${effectImageMarkup(effect, 'effect-icon-small')}<span>${escapeHtml(effect.name)}</span></span>`),
-  ];
+  const incomeDisplay = totalIncome ? ` [${escapeHtml(compactIncome(totalIncome))}]` : '';
+  const modifiers = selectedModifiers(effects, mutations, item.modifierOrder);
   const modifierDisplay = modifiers.length
-    ? ` <span class="item-modifiers">- ${modifiers.join(' + ')}</span>`
+    ? ` <span class="item-modifiers">- <span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span></span>`
     : '';
-  return `${escapeHtml(item.brainrotName || item.brainrot?.name || item.name)}${incomeDisplay}${modifierDisplay}`;
+  return `<span class="item-label-upper">${escapeHtml(item.brainrotName || item.brainrot?.name || item.name)}${incomeDisplay}${modifierDisplay}</span>`;
 }
 
 async function loadBrainrotCatalog() {
@@ -474,8 +597,11 @@ async function loadMutationCatalog() {
     mutationCatalog = buildMutationCatalog(payload.mutations);
     mutationCatalogSyncStatus = payload.syncStatus ?? null;
     mutationCatalogLoadError = '';
-    const picker = document.querySelector('[data-mutation-picker]');
-    if (picker) updateMutationPicker(picker, selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value), picker.querySelector('#mutation-search').value);
+    const picker = document.querySelector('[data-modifier-picker]');
+    if (picker) {
+      updateModifierPicker(picker, picker.querySelector('#modifier-search').value);
+      updateModifierSummary(picker.closest('form'));
+    }
   } catch (error) {
     console.warn('Catálogo de mutações indisponível.', error);
     mutationCatalogLoadError = error.message || 'Não foi possível carregar o catálogo de mutações.';
@@ -517,8 +643,11 @@ async function loadEffectCatalog() {
     if (!effectCatalog.length && Array.isArray(cached?.effects)) effectCatalog = cached.effects;
   } finally {
     effectCatalogLoading = false;
-    const picker = document.querySelector('.effect-picker');
-    if (picker) updateEffectPicker(picker, selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value), picker.querySelector('#effect-search').value);
+    const picker = document.querySelector('[data-modifier-picker]');
+    if (picker) {
+      updateModifierPicker(picker, picker.querySelector('#modifier-search').value);
+      updateModifierSummary(picker.closest('form'));
+    }
     else if (currentUser && cloudReady) render();
   }
 }
@@ -630,6 +759,18 @@ function selectedMutationsFromValue(value = '') {
   }
 }
 
+function modifierOrderFromValue(value = '') {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((entry) => ['effect', 'mutation'].includes(entry?.type) && typeof entry.id === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 function renderBrainrotPicker(selected, initialName = '') {
   const item = selected && typeof selected === 'object' ? selected : null;
   return `<div class="brainrot-picker" data-brainrot-picker>
@@ -673,21 +814,11 @@ function selectBrainrot(picker, id) {
   picker.closest('form').querySelector('input[name="brainrotIncome"]').value = String(selected.income ?? '');
   picker.querySelector('#brainrot-search').value = selected.name;
   updateBrainrotPicker(picker, selected, '');
+  updateModifierSummary(picker.closest('form'));
 }
 
 function mutationImageMarkup(mutation) {
   return effectImageMarkup({ ...mutation, iconUrl: mutation.iconUrl ?? mutation.imageUrl }, 'effect-icon-small');
-}
-
-function renderMutationPicker(selected = []) {
-  const selectedItems = Array.isArray(selected) ? selected : [];
-  return `<div class="brainrot-picker mutation-picker" data-mutation-picker>
-    <div class="effect-selected">${selectedItems.length ? selectedItems.map((mutation) => `<span class="effect-chip">${mutationImageMarkup(mutation)}<span class="effect-chip-copy"><strong>${escapeHtml(mutation.name)}</strong><small>${escapeHtml(mutation.multiplierRaw || `x${mutation.multiplier ?? 1}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(mutation.id)}" aria-label="Remover mutação ${escapeHtml(mutation.name)}">×</button></span>`).join('') : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>'}</div>
-    <input id="mutation-search" type="search" autocomplete="off" placeholder="Pesquisar mutação..." aria-label="Pesquisar mutação" aria-controls="mutation-suggestions" aria-expanded="false">
-    <div class="mutation-catalog-status" role="status">${escapeHtml(mutationPickerStatusText())}</div>
-    <div id="mutation-suggestions" class="effect-suggestions mutation-suggestions" role="listbox" hidden></div>
-    <input name="mutations" type="hidden" value="${escapeHtml(JSON.stringify(selectedItems))}">
-  </div>`;
 }
 
 function mutationPickerStatusText() {
@@ -696,38 +827,6 @@ function mutationPickerStatusText() {
   const formatted = lastSuccess ? new Date(lastSuccess).toLocaleString('pt-BR') : 'data não informada';
   if (mutationCatalogSyncStatus?.status === 'error') return `Falha na última sincronização; catálogo anterior de ${formatted} · ${mutationCatalog.length} mutações.`;
   return `Catálogo sincronizado em ${formatted} · ${mutationCatalog.length} mutações.`;
-}
-
-function updateMutationPicker(picker, selected = [], query = '') {
-  const normalizedQuery = normalizeCatalogText(query);
-  const selectedIds = new Set(selected.map((entry) => entry.id));
-  const matches = mutationCatalog.filter((entry) => !selectedIds.has(entry.id)
-    && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, ...(entry.categories ?? [])].join(' ')).includes(normalizedQuery))).slice(0, 8);
-  const suggestions = picker.querySelector('.mutation-suggestions');
-  if (matches.length) {
-    suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-mutation="${escapeHtml(entry.id)}">${mutationImageMarkup(entry)}<span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || 'Geral')} · ${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span></button>`).join('');
-    suggestions.hidden = !normalizedQuery;
-  } else {
-    const message = mutationCatalog.length
-      ? normalizedQuery ? 'Nenhuma mutação encontrada.' : 'Digite para pesquisar mutações.'
-      : mutationCatalogLoadError || 'Catálogo de mutações indisponível.';
-    suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(message)}</div>`;
-    suggestions.hidden = !normalizedQuery;
-  }
-  picker.querySelector('#mutation-search').setAttribute('aria-expanded', String(!suggestions.hidden));
-  picker.querySelector('.mutation-catalog-status').textContent = mutationPickerStatusText();
-}
-
-function updateMutationSelection(picker, selected) {
-  const snapshots = selected.map((mutation) => mutationCatalog.find((entry) => entry.id === mutation.id) ?? mutation);
-  picker.querySelector('input[name="mutations"]').value = JSON.stringify(snapshots);
-  picker.querySelector('.effect-selected').innerHTML = snapshots.length
-    ? snapshots.map((mutation) => `<span class="effect-chip">${mutationImageMarkup(mutation)}<span class="effect-chip-copy"><strong>${escapeHtml(mutation.name)}</strong><small>${escapeHtml(mutation.multiplierRaw || `x${mutation.multiplier ?? 1}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(mutation.id)}" aria-label="Remover mutação ${escapeHtml(mutation.name)}">×</button></span>`).join('')
-    : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>';
-  const search = picker.querySelector('#mutation-search');
-  search.value = '';
-  updateMutationPicker(picker, snapshots);
-  search.focus();
 }
 
 function accountMatchesSearch(account, query = normalizeSearchText(searchTerm)) {
@@ -1120,11 +1219,12 @@ function renderModal() {
     ? '<input type="hidden" name="categoryRebirth" value="">'
     : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label>`;
   const selectedEffects = !isAccount && !isItemAccount && editing ? effectsForItem(editing) : [];
+  const selectedMutations = !isAccount && !isItemAccount && editing ? editing.mutations ?? [] : [];
   const selectedBrainrot = editing?.brainrot ?? (editing?.brainrotId ? brainrotCatalog.find((entry) => entry.id === editing.brainrotId) : null);
   const title = editing ? `Editar ${isAccount || isItemAccount ? 'conta' : 'item'}` : bulkAccount ? 'Novas contas' : `Nova ${isAccount || isItemAccount ? 'conta' : 'item'}`;
   return `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isItemAccount ? 'item-account' : isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}" data-bulk="${bulkAccount}" data-rebirth-items="${rebirthItems}">
-      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : `${itemRebirthField}<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>Brainrot${renderBrainrotPicker(selectedBrainrot, editing?.brainrotName ?? editing?.name ?? '')}</label><label>Income base / s<input name="brainrotIncome" type="number" min="0" step="any" placeholder="Income base / s" value="${escapeHtml(String(editing?.brainrotIncome ?? selectedBrainrot?.income ?? ''))}"></label><label>Muta&ccedil;&otilde;es${renderMutationPicker(editing?.mutations ?? [])}</label><label>Efeitos${renderEffectPicker(selectedEffects)}</label></div>`}
+      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : `${itemRebirthField}<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>BRAINROT${renderBrainrotPicker(selectedBrainrot, editing?.brainrotName ?? editing?.name ?? '')}</label><label>INCOME BASE / S<input name="brainrotIncome" type="number" min="0" step="any" placeholder="INCOME BASE / S" value="${escapeHtml(String(editing?.brainrotIncome ?? selectedBrainrot?.income ?? ''))}"></label><label class="modifier-field">MUTAÇÕES E EFEITOS${renderModifierPicker(selectedEffects, selectedMutations, editing?.modifierOrder ?? [], selectedBrainrot?.name ?? editing?.brainrotName ?? editing?.name ?? '', Number(editing?.brainrotIncome ?? selectedBrainrot?.income ?? 0))}</label></div>`}
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alteracoes' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
@@ -1284,6 +1384,7 @@ function saveForm(form) {
     const accountId = previous?.accountId;
     const selectedBrainrot = selectedBrainrotFromValue(values.brainrot ?? '');
     const selectedMutations = selectedMutationsFromValue(values.mutations ?? '');
+    const modifierOrder = modifierOrderFromValue(values.modifierOrder ?? '');
     const brainrotName = selectedBrainrot?.name ?? String(values.brainrotSearch ?? '').trim();
     const rawBrainrotIncome = values.brainrotIncome !== undefined ? String(values.brainrotIncome).trim() : '';
     const brainrotIncome = rawBrainrotIncome ? Number(rawBrainrotIncome) : Number(selectedBrainrot?.income ?? previous?.brainrotIncome ?? 0);
@@ -1300,6 +1401,7 @@ function saveForm(form) {
       brainrotIncome: Number.isFinite(brainrotIncome) ? brainrotIncome : 0,
       brainrotIncomeRaw: rawBrainrotIncome || selectedBrainrot?.incomeRaw || '',
       mutations: selectedMutations,
+      modifierOrder,
       accountNick: values.accountNick.trim(),
       accountPassword: values.accountPassword,
       accountEmail: (values.accountEmail ?? '').trim(),
@@ -1544,41 +1646,19 @@ document.querySelector('#app').addEventListener('click', (event) => {
     });
     return;
   }
-  if (target.dataset.selectEffect) {
-    const picker = target.closest('.effect-picker');
-    const selected = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value);
-    const effect = effectCatalog.find((entry) => entry.id === target.dataset.selectEffect);
-    if (effect && !selected.some((entry) => entry.id === effect.id)) selected.push(effect);
-    updateEffectSelection(picker, selected);
+  if (target.dataset.selectModifierType && target.dataset.selectModifierId) {
+    const picker = target.closest('[data-modifier-picker]');
+    updateModifierSelection(picker, target.dataset.selectModifierType, target.dataset.selectModifierId);
     return;
   }
-  if (target.dataset.removeEffect) {
-    const picker = target.closest('.effect-picker');
-    const selected = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value)
-      .filter((effect) => effect.id !== target.dataset.removeEffect);
-    updateEffectSelection(picker, selected);
+  if (target.dataset.removeModifierType && target.dataset.removeModifierId) {
+    const picker = target.closest('[data-modifier-picker]');
+    updateModifierSelection(picker, target.dataset.removeModifierType, target.dataset.removeModifierId, true);
     return;
   }
   if (target.dataset.selectBrainrot) {
     const picker = target.closest('[data-brainrot-picker]');
     selectBrainrot(picker, target.dataset.selectBrainrot);
-    return;
-  }
-  if (target.dataset.selectMutation) {
-    const picker = target.closest('[data-mutation-picker]');
-    const selected = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
-    const mutation = mutationCatalog.find((entry) => entry.id === target.dataset.selectMutation);
-    if (mutation && !selected.some((entry) => entry.id === mutation.id)) {
-      selected.push(mutation);
-      updateMutationSelection(picker, selected);
-    }
-    return;
-  }
-  if (target.dataset.removeMutation) {
-    const picker = target.closest('[data-mutation-picker]');
-    const selected = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value)
-      .filter((mutation) => mutation.id !== target.dataset.removeMutation);
-    updateMutationSelection(picker, selected);
     return;
   }
   if (target.dataset.addItemAccount) {
@@ -1760,9 +1840,12 @@ document.querySelector('#app').addEventListener('input', (event) => {
     persist();
     return;
   }
-  if (event.target.id === 'effect-search') {
-    const picker = event.target.closest('.effect-picker');
-    updateEffectPicker(picker, selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value), event.target.value);
+  if (event.target.id === 'modifier-search') {
+    updateModifierPicker(event.target.closest('[data-modifier-picker]'), event.target.value);
+    return;
+  }
+  if (event.target.name === 'brainrotIncome') {
+    updateModifierSummary(event.target.form);
     return;
   }
   if (event.target.id === 'brainrot-search') {
@@ -1773,11 +1856,7 @@ document.querySelector('#app').addEventListener('input', (event) => {
       picker.closest('form').querySelector('input[name="brainrotIncome"]').value = '';
     }
     updateBrainrotPicker(picker, null, event.target.value);
-    return;
-  }
-  if (event.target.id === 'mutation-search') {
-    const picker = event.target.closest('[data-mutation-picker]');
-    updateMutationPicker(picker, selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value), event.target.value);
+    updateModifierSummary(picker.closest('form'));
     return;
   }
   if (event.target.id !== 'global-search') return;
@@ -1805,19 +1884,12 @@ document.querySelector('#app').addEventListener('change', (event) => {
 });
 
 document.querySelector('#app').addEventListener('focusin', (event) => {
-  if (event.target.id === 'effect-search') {
-    const picker = event.target.closest('.effect-picker');
-    updateEffectPicker(picker, selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value), event.target.value, true);
-    return;
-  }
   if (event.target.id === 'brainrot-search') {
     const picker = event.target.closest('[data-brainrot-picker]');
     updateBrainrotPicker(picker, selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value || ''), event.target.value);
+    return;
   }
-  if (event.target.id === 'mutation-search') {
-    const picker = event.target.closest('[data-mutation-picker]');
-    updateMutationPicker(picker, selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value), event.target.value);
-  }
+  if (event.target.id === 'modifier-search') updateModifierPicker(event.target.closest('[data-modifier-picker]'), event.target.value);
 });
 
 document.querySelector('#app').addEventListener('error', (event) => {
@@ -1827,14 +1899,10 @@ document.querySelector('#app').addEventListener('error', (event) => {
 }, true);
 
 document.querySelector('#app').addEventListener('pointerdown', (event) => {
-  if (event.target.closest('.brainrot-suggestions [data-select-brainrot], .mutation-suggestions [data-select-mutation]')) event.preventDefault();
+  if (event.target.closest('.brainrot-suggestions [data-select-brainrot], .modifier-suggestions [data-select-modifier-type]')) event.preventDefault();
 });
 
 document.querySelector('#app').addEventListener('keydown', (event) => {
-  if (event.target.id === 'effect-search' && event.key === 'Enter') {
-    event.preventDefault();
-    event.target.closest('.effect-picker').querySelector('.effect-suggestions [data-select-effect]')?.click();
-  }
   if (event.target.id === 'brainrot-search') {
     const picker = event.target.closest('[data-brainrot-picker]');
     const suggestions = picker.querySelector('.brainrot-suggestions');
@@ -1858,18 +1926,18 @@ document.querySelector('#app').addEventListener('keydown', (event) => {
       event.target.setAttribute('aria-expanded', 'false');
     }
   }
-  if (event.target.id === 'mutation-search') {
-    const picker = event.target.closest('[data-mutation-picker]');
-    const suggestions = picker.querySelector('.mutation-suggestions');
+  if (event.target.id === 'modifier-search') {
+    const picker = event.target.closest('[data-modifier-picker]');
+    const suggestions = picker.querySelector('.modifier-suggestions');
     if (event.key === 'Enter' && !suggestions.hidden) {
-      const option = suggestions.querySelector('[data-select-mutation]');
+      const option = suggestions.querySelector('[data-select-modifier-type]');
       if (option) {
         event.preventDefault();
         option.click();
       }
     }
     if (event.key === 'ArrowDown' && !suggestions.hidden) {
-      const option = suggestions.querySelector('[data-select-mutation]');
+      const option = suggestions.querySelector('[data-select-modifier-type]');
       if (option) {
         event.preventDefault();
         option.focus();

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/effects.js';
+import { effectsForItem } from '../src/effects.js';
 import { buildEffectCatalog, parseTraitModule, syncCatalog } from './sync-effects.js';
 import { calculateItemIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
 
@@ -26,7 +27,8 @@ function apiGet(query) {
 test('the synchronized catalog covers every top-level tab and seasonal subcategory', () => {
   const categories = new Set(catalog.effects.flatMap((effect) => effect.categories));
   assert.ok(catalog.effects.length >= 100);
-  for (const category of ['OG', 'AA Exclusive', 'Rituals', 'Country', 'Weather']) assert.ok(categories.has(category), `missing ${category}`);
+  for (const category of ['OG', 'AA Exclusive', 'Rituals', 'Weather']) assert.ok(categories.has(category), `missing ${category}`);
+  assert.ok([...categories].some((category) => category.startsWith('Country /')), 'missing country subcategories');
   for (const season of ['Christmas', 'Halloween', 'Easter', 'Milestones', 'Eid', 'Mutation', 'Bees', 'Other']) assert.ok(categories.has(`Seasonal / ${season}`), `missing Seasonal / ${season}`);
   assert.equal(new Set(catalog.effects.map((effect) => effect.id)).size, catalog.effects.length);
 });
@@ -36,12 +38,21 @@ test('Paint and Strawberry use their wiki names and original image files', () =>
   const strawberry = catalog.effects.find((effect) => effect.name === 'Strawberry');
   assert.equal(paint?.iconFile, 'Chicleteirabicicleteira.png');
   assert.equal(strawberry?.iconFile, 'Strawberry.png');
+  assert.equal(paint?.multiplier, 5);
+  assert.equal(strawberry?.multiplier, 8);
   for (const effect of [paint, strawberry]) {
     assert.ok(effect?.iconUrl);
     const url = new URL(effect.iconUrl);
     assert.equal(url.hostname, 'static.wikia.nocookie.net');
     assert.ok(decodeURIComponent(url.pathname).toLowerCase().includes(`/${effect.iconFile.toLowerCase()}/revision/`));
   }
+});
+
+test('saved effect selections inherit current wiki multipliers from the catalog', () => {
+  const paint = catalog.effects.find((effect) => effect.name === 'Paint');
+  const effects = effectsForItem({ effects: [{ id: paint.id, name: paint.name }] }, catalog.effects);
+  assert.equal(effects[0].multiplier, paint.multiplier);
+  assert.equal(calculateItemIncome({ brainrotIncome: 50000000, effects, mutations: [] }), 300000000);
 });
 
 test('the API searches partial names case-insensitively and filters categories', () => {
@@ -95,6 +106,8 @@ test('the official trait module parser retains its label and original image file
   const traits = parseTraitModule('paint = {file="Paint.png", class="paint", mult="5", label="Paint"},\n[":3"] = {file="3.png", class="cute", mult="4.5", label=":3"};');
   assert.equal(traits.get('paint')?.name, 'Paint');
   assert.equal(traits.get('paint')?.file, 'Paint.png');
+  assert.equal(traits.get('paint')?.multiplier, 5);
+  assert.equal(traits.get(':3')?.multiplier, 4.5);
   assert.equal(traits.get(':3')?.name, ':3');
 });
 
@@ -131,6 +144,6 @@ test('duplicate trait entries across categories keep both categories and do not 
 test('the income parser and calculator handle wiki shorthand values', () => {
   assert.equal(parseIncomeValue('$50M/s'), 50000000);
   assert.equal(parseIncomeValue('$1.2B/s'), 1200000000);
-  assert.equal(calculateItemIncome({ brainrotIncome: 50000000, effects: [{ multiplier: 1.5 }], mutations: [{ multiplier: 2 }] }), 150000000);
+  assert.equal(calculateItemIncome({ brainrotIncome: 50000000, effects: [{ multiplier: 5 }, { multiplier: 5 }], mutations: [{ multiplier: 2 }] }), 600000000);
   assert.equal(formatIncomeValue(150000000), '$150.00M/s');
 });

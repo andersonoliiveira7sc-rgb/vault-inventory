@@ -34,12 +34,6 @@
   line-height: 1.45;
 }
 
-.mutation-catalog-status {
-  color: #74869b;
-  font-size: 8px;
-  line-height: 1.45;
-}
-
 .brainrot-suggestions {
   top: 100%;
 }
@@ -77,6 +71,188 @@
   color: #8da2bd;
   font-size: 9px;
   font-weight: 500;
+}
+
+.item-label-upper {
+  text-transform: uppercase;
+}
+
+.modifier-field {
+  grid-column: 1 / -1;
+  justify-items: center;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.modifier-picker {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  text-transform: uppercase;
+}
+
+.modifier-picker:focus-within {
+  z-index: 21;
+}
+
+.modifier-selected {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 27px;
+  max-width: 100%;
+}
+
+.modifier-icon,
+.modifier-icon-display {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.modifier-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.modifier-icon:hover,
+.modifier-icon:focus-visible {
+  outline: 1px solid #4388fa;
+  background: #1b2a3a;
+}
+
+.modifier-icon .effect-image-slot,
+.modifier-icon-display .effect-image-slot {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+}
+
+.modifier-icon-remove {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #49282d;
+  color: #fff;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.modifier-icon:hover .modifier-icon-remove,
+.modifier-icon:focus-visible .modifier-icon-remove {
+  display: block;
+}
+
+.modifier-picker > #modifier-search {
+  width: min(100%, 285px);
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #293644;
+  border-radius: 6px;
+  background: #0c131b;
+  color: #e5ebf4;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.modifier-picker > #modifier-search:focus {
+  outline: 0;
+  border-color: #4489f3;
+  box-shadow: 0 0 0 2px #4388fa22;
+}
+
+.modifier-picker > #modifier-search::placeholder {
+  color: #657387;
+  text-transform: uppercase;
+}
+
+.modifier-catalog-status {
+  max-width: min(100%, 420px);
+  color: #74869b;
+  font-size: 8px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.modifier-suggestions {
+  top: 70px;
+  z-index: 22;
+  width: min(100%, 380px);
+  text-align: left;
+}
+
+.modifier-suggestions .effect-suggestion {
+  text-transform: uppercase;
+}
+
+.modifier-preview-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 18px;
+  text-align: center;
+}
+
+.modifier-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: #f1f4f9;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.modifier-preview > strong {
+  font-weight: 700;
+}
+
+.modifier-preview-separator {
+  color: #8da2bd;
+}
+
+.modifier-preview-icons {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.modifier-icon-preview .effect-image-slot {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  border: 0;
+  background: transparent;
+}
+
+.modifier-calculation {
+  color: #8da2bd;
+  font-size: 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
 }
 
 .item-income {

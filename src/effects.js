@@ -5,6 +5,8 @@ export function snapshotEffect(effect) {
     iconUrl: typeof effect.iconUrl === 'string' ? effect.iconUrl : null,
     iconFile: String(effect.iconFile ?? ''),
     categories: Array.isArray(effect.categories) ? effect.categories.map(String) : [],
+    multiplier: Number.isFinite(Number(effect.multiplier)) ? Number(effect.multiplier) : 1,
+    multiplierRaw: String(effect.multiplierRaw ?? `x${Number.isFinite(Number(effect.multiplier)) ? Number(effect.multiplier) : 1}`),
     sourcePage: String(effect.sourcePage ?? ''),
     sourceUrl: String(effect.sourceUrl ?? ''),
   };

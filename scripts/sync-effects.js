@@ -52,12 +52,16 @@ export function parseTraitModule(wikitext) {
     const key = luaKey(match[1].trim());
     const file = match[2].match(/\bfile\s*=\s*"((?:\\.|[^"])*)"/)?.[1];
     const name = match[2].match(/\blabel\s*=\s*"((?:\\.|[^"])*)"/)?.[1];
+    const rawMultiplier = match[2].match(/\bmult\s*=\s*"((?:\\.|[^"])*)"/)?.[1];
     if (!key || !file || !name) continue;
+    const multiplier = Number.parseFloat(safeDecodeLuaString(rawMultiplier ?? '1'));
     traits.set(key.toLocaleLowerCase('en-US'), {
       id: `trait:${key}`,
       key,
       name: safeDecodeLuaString(name),
       file: safeDecodeLuaString(file),
+      multiplier: Number.isFinite(multiplier) ? multiplier : 1,
+      multiplierRaw: `x${Number.isFinite(multiplier) ? multiplier : 1}`,
     });
   }
   return traits;
@@ -210,6 +214,8 @@ export function buildEffectCatalog({ rootWikitext, moduleWikitext, categoryWikit
         name: trait.name,
         wikiKey: trait.key,
         iconFile: trait.file,
+        multiplier: trait.multiplier,
+        multiplierRaw: trait.multiplierRaw,
         iconUrl: imageUrls.get(trait.file.toLocaleLowerCase('en-US')) ?? null,
         categories: [row.category],
         sourcePage: tab.page,

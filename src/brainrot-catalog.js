@@ -67,13 +67,13 @@ export function buildMutationCatalog(entries = []) {
 export function calculateItemIncome({ brainrotIncome = 0, effects = [], mutations = [] } = {}) {
   let total = Number(brainrotIncome) || 0;
   if (!total) return 0;
-  const effectMultiplier = effects.reduce((product, effect) => {
+  const effectMultiplier = effects.reduce((sum, effect) => {
     const multiplier = Number(effect?.multiplier ?? effect?.value ?? 1);
-    return product * (Number.isFinite(multiplier) ? multiplier : 1);
-  }, 1);
+    return sum + (Number.isFinite(multiplier) ? multiplier : 1);
+  }, 0);
   const mutationMultiplier = mutations.reduce((product, mutation) => {
     const multiplier = Number(mutation?.multiplier ?? mutation?.value ?? 1);
     return product * (Number.isFinite(multiplier) ? multiplier : 1);
   }, 1);
-  return total * effectMultiplier * mutationMultiplier;
+  return total * (effectMultiplier + mutationMultiplier);
 }
