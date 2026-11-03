@@ -1652,7 +1652,7 @@ function saveForm(form) {
     } else {
       const nick = values.nick.trim();
       const previous = data.accounts.find((account) => account.id === id);
-      const record = { ...previous, id: id || makeId(), createdAt: previous ? registrationTimestamp(previous, registrationTimes()) ?? Date.now() : Date.now(), name: nick, nick, password: values.password, email: (values.email ?? '').trim(), categoryRebirth, rebirth, note: (values.note ?? '').trim(), customCategory, rebirthItemsAccount: rebirthItems };
+      const record = { ...previous, id: id || makeId(), createdAt: previous ? previous.createdAt ?? registrationTimestamp(previous, registrationTimes()) : Date.now(), name: nick, nick, password: values.password, email: (values.email ?? '').trim(), categoryRebirth, rebirth, note: (values.note ?? '').trim(), customCategory, rebirthItemsAccount: rebirthItems };
       const index = data.accounts.findIndex((account) => account.id === id);
       if (index >= 0) {
         const previous = structuredClone(data.accounts[index]);
@@ -1679,7 +1679,7 @@ function saveForm(form) {
     const record = {
       ...previous,
       id: id || makeId(),
-      createdAt: previous ? registrationTimestamp(previous, registrationTimes()) ?? Date.now() : Date.now(),
+      createdAt: previous ? previous.createdAt ?? registrationTimestamp(previous, registrationTimes()) : Date.now(),
       name: brainrotName,
       categoryRebirth: values.categoryRebirth ? Number(values.categoryRebirth) : null,
       value: previous?.value ?? '',
