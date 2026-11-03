@@ -168,6 +168,8 @@ let currentUser = null;
 let cloudReady = false;
 let authMessage = '';
 let syncTimer = null;
+let cloudSyncPromise = null;
+let cloudSyncRequested = false;
 let activationTask = null;
 let inventoryChannel = null;
 
@@ -184,17 +186,30 @@ function hasInventoryData(inventory = data) {
   return Boolean(hasRecords || hasProfitEdits);
 }
 
-async function syncCloudData() {
-  if (!currentUser || !cloudReady || !supabase) return;
-  const { error } = await supabase.from('user_inventory').upsert({
-    user_id: currentUser.id,
-    payload: data,
-    updated_at: new Date().toISOString(),
+function syncCloudData() {
+  if (!currentUser || !cloudReady || !supabase) return Promise.resolve();
+  cloudSyncRequested = true;
+  if (cloudSyncPromise) return cloudSyncPromise;
+
+  cloudSyncPromise = (async () => {
+    while (cloudSyncRequested && currentUser && cloudReady && supabase) {
+      cloudSyncRequested = false;
+      const { error } = await supabase.from('user_inventory').upsert({
+        user_id: currentUser.id,
+        payload: structuredClone(data),
+        updated_at: new Date().toISOString(),
+      });
+      if (error) {
+        console.error('Falha ao sincronizar o inventário.', error);
+        showToast('Não foi possível sincronizar. Confira sua conexão e tente novamente.', true);
+        break;
+      }
+    }
+  })().finally(() => {
+    cloudSyncPromise = null;
+    if (cloudSyncRequested && currentUser && cloudReady) void syncCloudData();
   });
-  if (error) {
-    console.error('Falha ao sincronizar o inventário.', error);
-    showToast('Não foi possível sincronizar. Confira sua conexão e tente novamente.', true);
-  }
+  return cloudSyncPromise;
 }
 
 function subscribeToInventory(userId) {
@@ -203,6 +218,7 @@ function subscribeToInventory(userId) {
   inventoryChannel = supabase.channel(`inventory-${userId}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'user_inventory', filter: `user_id=eq.${userId}` }, (event) => {
       if (!cloudReady || modal || !event.new?.payload) return;
+      if (syncTimer || cloudSyncPromise || cloudSyncRequested) return;
       const incoming = JSON.stringify(event.new.payload);
       if (incoming === JSON.stringify(data)) return;
       localStorage.setItem(STORAGE_KEY, incoming);
