@@ -1907,6 +1907,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     return;
   }
   if (target.dataset.page) {
+    revealedPasswords.clear();
     page = target.dataset.page;
     searchTerm = '';
     if (['accounts', 'accounts-items', 'items-rebirth'].includes(page)) {
@@ -1966,6 +1967,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     return;
   }
   if (target.hasAttribute('data-open-account-category')) {
+    revealedPasswords.clear();
     page = target.dataset.categoryPage || 'accounts-items';
     selectedAccountCategory = target.dataset.openAccountCategory;
     selectedRebirth = null;
@@ -2051,16 +2053,19 @@ document.querySelector('#app').addEventListener('click', (event) => {
   if (target.dataset.deleteItemAccount) return deleteRecord('item-account', target.dataset.deleteItemAccount);
   if (target.dataset.deleteItem) return deleteRecord('item', target.dataset.deleteItem);
   if (target.hasAttribute('data-rebirth-category')) {
+    revealedPasswords.clear();
     selectedRebirth = Number(target.dataset.rebirthCategory);
     render();
     return;
   }
   if (target.hasAttribute('data-rebirth-legacy')) {
+    revealedPasswords.clear();
     selectedRebirth = 'legacy';
     render();
     return;
   }
   if (target.hasAttribute('data-back-rebirth')) {
+    revealedPasswords.clear();
     selectedRebirth = null;
     selectedAccountCategory = null;
     render();
@@ -2243,6 +2248,7 @@ document.querySelector('#app').addEventListener('input', (event) => {
   if (event.target.id !== 'global-search') return;
   const start = event.target.selectionStart;
   searchTerm = event.target.value;
+  revealedPasswords.clear();
   page = searchTerm.trim() ? 'search' : 'dashboard';
   const selection = start;
   render();
