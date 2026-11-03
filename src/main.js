@@ -498,7 +498,7 @@ async function copyModifierPresentation(button) {
 
 function renderModifierPicker(effects = [], mutations = [], order = []) {
   const selectedEffects = normalizeEffectSnapshots(effects, effectCatalog);
-  const selectedMutations = buildMutationCatalog(mutations);
+  const selectedMutations = buildMutationCatalog(mutations, mutationCatalog);
   const modifiers = selectedModifiers(selectedEffects, selectedMutations, order);
   return `<div class="modifier-picker" data-modifier-picker>
     <input id="modifier-search" type="search" autocomplete="off" placeholder="PESQUISAR MUTAÇÃO OU EFEITO..." aria-label="PESQUISAR MUTAÇÃO OU EFEITO" aria-controls="modifier-suggestions" aria-expanded="false">
@@ -586,7 +586,7 @@ function updateModifierSelection(picker, type, id, remove = false) {
     }
   }
   effects = normalizeEffectSnapshots(effects, effectCatalog);
-  mutations = buildMutationCatalog(mutations);
+  mutations = buildMutationCatalog(mutations, mutationCatalog);
   const modifiers = selectedModifiers(effects, mutations, order);
   picker.querySelector('input[name="effects"]').value = JSON.stringify(effects);
   picker.querySelector('input[name="mutations"]').value = JSON.stringify(mutations);
@@ -599,7 +599,7 @@ function updateModifierSelection(picker, type, id, remove = false) {
 }
 
 function itemLabel(item) {
-  const effects = effectsForItem(item);
+  const effects = effectsForItem(item, effectCatalog);
   const mutations = selectedMutationsFromValue(JSON.stringify(item.mutations ?? []));
   const brainrotIncome = Number(item.brainrotIncome ?? item.brainrot?.income ?? 0);
   const totalIncome = calculateItemIncome({
@@ -673,7 +673,7 @@ async function loadMutationCatalog() {
     if (picker) {
       updateModifierPicker(picker, picker.querySelector('#modifier-search').value);
       updateModifierSummary(picker.closest('form'));
-    }
+    } else if (currentUser && cloudReady) render();
   } catch (error) {
     console.warn('Catálogo de mutações indisponível.', error);
     mutationCatalogLoadError = error.message || 'Não foi possível carregar o catálogo de mutações.';
@@ -813,7 +813,7 @@ function filteredItems() {
   return data.items.filter((item) => {
     const account = accountFor(item);
     const value = String(item.value ?? '').trim();
-    const effectText = effectsForItem(item).flatMap((effect) => [effect.name, ...effect.categories]).join(' ');
+    const effectText = effectsForItem(item, effectCatalog).flatMap((effect) => [effect.name, ...effect.categories]).join(' ');
     const searchableText = [item.name, value ? `[${value}]` : '', effectText, item.accountNick, item.accountEmail, item.accountNote, account?.name, account?.email, account?.game, rebirthLabel(account ?? {})].join(' ');
     return normalizeSearchText(searchableText).includes(query);
   });
@@ -840,11 +840,12 @@ function selectedMutationsFromValue(value = '') {
     const parsed = JSON.parse(value);
     if (!Array.isArray(parsed)) return [];
     const seen = new Set();
-    return parsed.filter((entry) => {
+    const unique = parsed.filter((entry) => {
       if (!entry?.id || seen.has(entry.id)) return false;
       seen.add(entry.id);
       return true;
     });
+    return buildMutationCatalog(unique, mutationCatalog);
   } catch {
     return [];
   }
@@ -920,7 +921,7 @@ function renderSearchResults() {
   const accounts = data.accounts.filter((account) => accountMatchesSearch(account, query));
   const items = data.items.filter((item) => {
     const account = accountFor(item);
-    const effectText = effectsForItem(item).flatMap((effect) => [effect.name, ...effect.categories]);
+    const effectText = effectsForItem(item, effectCatalog).flatMap((effect) => [effect.name, ...effect.categories]);
     return normalizeSearchText([...Object.values(item), ...Object.values(account ?? {}), ...effectText].join(' ')).includes(query);
   });
   const empty = '<div class="empty-state"><strong>Nenhum cadastro encontrado</strong><span>Confira o texto digitado ou tente outro termo.</span></div>';
@@ -1373,8 +1374,10 @@ function renderModal() {
   const itemRebirthField = itemAccount.customCategory && !itemAccount.categoryRebirth
     ? '<input type="hidden" name="categoryRebirth" value="">'
     : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label>`;
-  const selectedEffects = !isAccount && !isItemAccount && editing ? effectsForItem(editing) : [];
-  const selectedMutations = !isAccount && !isItemAccount && editing ? editing.mutations ?? [] : [];
+  const selectedEffects = !isAccount && !isItemAccount && editing ? effectsForItem(editing, effectCatalog) : [];
+  const selectedMutations = !isAccount && !isItemAccount && editing
+    ? selectedMutationsFromValue(JSON.stringify(editing.mutations ?? []))
+    : [];
   const selectedBrainrot = (editing?.brainrotId ? brainrotCatalog.find((entry) => entry.id === editing.brainrotId) : null) ?? editing?.brainrot ?? null;
   const title = editing ? `Editar ${isAccount || isItemAccount ? 'conta' : 'item'}` : bulkAccount ? 'Novas contas' : `Nova ${isAccount || isItemAccount ? 'conta' : 'item'}`;
   const brainrotName = selectedBrainrot?.name ?? editing?.brainrotName ?? editing?.name ?? '';

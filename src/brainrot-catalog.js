@@ -58,20 +58,23 @@ export function buildBrainrotCatalog(entries = []) {
     : [];
 }
 
-export function buildMutationCatalog(entries = []) {
+export function buildMutationCatalog(entries = [], catalog = []) {
   return Array.isArray(entries)
-    ? entries.map((entry) => ({
-      id: String(entry.id ?? entry.name ?? '').trim() || `mutation:${Math.random().toString(16).slice(2)}`,
-      name: String(entry.name ?? 'Sem nome').trim(),
-      category: String(entry.category ?? 'Geral').trim() || 'Geral',
-      categories: Array.isArray(entry.categories) ? entry.categories.map(String) : [String(entry.category ?? 'Geral')],
-      multiplier: Number.isFinite(Number(entry.multiplier)) ? Number(entry.multiplier) : 1,
-      multiplierRaw: String(entry.multiplierRaw ?? entry.multiplier ?? '1').trim() || '1',
-      imageUrl: typeof entry.imageUrl === 'string' ? entry.imageUrl : '',
-      sourceUrl: typeof entry.sourceUrl === 'string' ? entry.sourceUrl : '',
-      sourcePage: typeof entry.sourcePage === 'string' ? entry.sourcePage : '',
-      syncedAt: entry.syncedAt ?? new Date().toISOString(),
-    })).filter((entry) => entry.name)
+    ? entries.map((entry) => {
+      const current = catalog.find((mutation) => mutation.id === entry.id) ?? entry;
+      return {
+        id: String(current.id ?? current.name ?? '').trim() || `mutation:${Math.random().toString(16).slice(2)}`,
+        name: String(current.name ?? 'Sem nome').trim(),
+        category: String(current.category ?? 'Geral').trim() || 'Geral',
+        categories: Array.isArray(current.categories) ? current.categories.map(String) : [String(current.category ?? 'Geral')],
+        multiplier: Number.isFinite(Number(current.multiplier)) ? Number(current.multiplier) : 1,
+        multiplierRaw: String(current.multiplierRaw ?? current.multiplier ?? '1').trim() || '1',
+        imageUrl: typeof current.imageUrl === 'string' ? current.imageUrl : '',
+        sourceUrl: typeof current.sourceUrl === 'string' ? current.sourceUrl : '',
+        sourcePage: typeof current.sourcePage === 'string' ? current.sourcePage : '',
+        syncedAt: current.syncedAt ?? new Date().toISOString(),
+      };
+    }).filter((entry) => entry.name)
     : [];
 }
 

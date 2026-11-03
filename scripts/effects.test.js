@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 import handler from '../api/effects.js';
 import { effectsForItem } from '../src/effects.js';
 import { buildEffectCatalog, parseTraitModule, syncCatalog } from './sync-effects.js';
-import { calculateItemIncome, formatCompactIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
+import { buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'public/effects.json'), 'utf8'));
+const mutationCatalog = JSON.parse(await readFile(join(root, 'public/mutations.json'), 'utf8'));
 const syncStatus = JSON.parse(await readFile(join(root, 'public/effects-sync-status.json'), 'utf8'));
 
 function apiGet(query) {
@@ -61,9 +62,20 @@ test('effects with underscored wiki filenames resolve canonical icon titles', ()
 
 test('saved effect selections inherit current wiki multipliers from the catalog', () => {
   const paint = catalog.effects.find((effect) => effect.name === 'Paint');
-  const effects = effectsForItem({ effects: [{ id: paint.id, name: paint.name }] }, catalog.effects);
+  const effects = effectsForItem({ effects: [{ id: paint.id, name: paint.name, multiplier: 999 }] }, catalog.effects);
   assert.equal(effects[0].multiplier, paint.multiplier);
   assert.equal(calculateItemIncome({ brainrotIncome: 50000000, effects, mutations: [] }), 300000000);
+});
+
+test('saved mutation selections inherit current wiki multipliers from the catalog', () => {
+  const cyber = mutationCatalog.mutations.find((mutation) => mutation.name === 'Cyber');
+  const mutations = buildMutationCatalog([{ id: cyber.id, name: cyber.name, multiplier: 3 }], mutationCatalog.mutations);
+  assert.equal(mutations[0].multiplier, cyber.multiplier);
+  assert.equal(calculateItemIncome({
+    brainrotIncome: 175000000,
+    effects: [{ multiplier: 4.5 }, { multiplier: 4.5 }],
+    mutations,
+  }), 3500000000);
 });
 
 test('the API searches partial names case-insensitively and filters categories', () => {
