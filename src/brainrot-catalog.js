@@ -24,6 +24,17 @@ export function formatIncomeValue(value) {
   return `$${numeric.toFixed(0)}/s`;
 }
 
+export function formatCompactIncome(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return '—';
+  if (numeric >= 1e9) return `${Number((numeric / 1e9).toFixed(1))}B`;
+  const scale = numeric >= 1e6 ? 1e6 : numeric >= 1e3 ? 1e3 : 1;
+  const suffix = scale === 1e6 ? 'M' : scale === 1e3 ? 'K' : '';
+  const amount = numeric / scale;
+  const precision = suffix === 'M' && Number(amount.toFixed(2)) >= 1000 ? 6 : 2;
+  return `${Number(amount.toFixed(precision))}${suffix}`;
+}
+
 export function buildBrainrotCatalog(entries = []) {
   return Array.isArray(entries)
     ? entries.map((entry) => ({

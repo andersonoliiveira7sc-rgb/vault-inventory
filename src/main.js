@@ -1,6 +1,6 @@
 import readXlsxFile from 'read-excel-file/browser';
 import { createClient } from '@supabase/supabase-js';
-import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatIncomeValue, normalizeCatalogText } from './brainrot-catalog.js';
+import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, normalizeCatalogText } from './brainrot-catalog.js';
 import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection } from './effects.js';
 import './style.css';
 import './brainrot-picker.css';
@@ -386,14 +386,6 @@ function selectedModifiers(effects, mutations, order = []) {
     });
 }
 
-function compactIncome(value) {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric) || numeric <= 0) return '—';
-  const scale = numeric >= 1e6 ? 1e6 : numeric >= 1e3 ? 1e3 : 1;
-  const suffix = scale === 1e6 ? 'M' : scale === 1e3 ? 'K' : '';
-  return `${Number((numeric / scale).toFixed(2))}${suffix}`;
-}
-
 function modifierMultiplier(modifier) {
   const value = Number(modifier.entry.multiplier ?? modifier.entry.value ?? 1);
   return Number.isFinite(value) ? value : 1;
@@ -413,7 +405,7 @@ function renderModifierIcons(modifiers, size = 'large', interactive = true) {
 function renderModifierPreview(brainrotName, baseIncome, effects, mutations, order) {
   const modifiers = selectedModifiers(effects, mutations, order);
   const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
-  const income = totalIncome ? ` [${compactIncome(totalIncome)}]` : '';
+  const income = totalIncome ? ` [${formatCompactIncome(totalIncome)}]` : '';
   const presentation = `${String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR')}${income}${modifiers.length ? ` - ${modifiers.map(({ entry }) => entry.name.toLocaleUpperCase('pt-BR')).join('/')}` : ''}`;
   const modifierIcons = modifiers.length
     ? `<span class="modifier-preview-separator">-</span><span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span>`
@@ -560,7 +552,7 @@ function itemLabel(item) {
     effects,
     mutations,
   });
-  const incomeDisplay = totalIncome ? ` [${escapeHtml(compactIncome(totalIncome))}]` : '';
+  const incomeDisplay = totalIncome ? ` [${escapeHtml(formatCompactIncome(totalIncome))}]` : '';
   const modifiers = selectedModifiers(effects, mutations, item.modifierOrder);
   const modifierDisplay = modifiers.length
     ? ` <span class="item-modifiers">- <span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span></span>`

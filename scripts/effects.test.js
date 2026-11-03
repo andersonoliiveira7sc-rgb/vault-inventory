@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import handler from '../api/effects.js';
 import { effectsForItem } from '../src/effects.js';
 import { buildEffectCatalog, parseTraitModule, syncCatalog } from './sync-effects.js';
-import { calculateItemIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
+import { calculateItemIncome, formatCompactIncome, formatIncomeValue, parseIncomeValue } from '../src/brainrot-catalog.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'public/effects.json'), 'utf8'));
@@ -158,5 +158,10 @@ test('the income parser and calculator handle wiki shorthand values', () => {
   assert.equal(parseIncomeValue('$50M/s'), 50000000);
   assert.equal(parseIncomeValue('$1.2B/s'), 1200000000);
   assert.equal(calculateItemIncome({ brainrotIncome: 50000000, effects: [{ multiplier: 5 }, { multiplier: 5 }], mutations: [{ multiplier: 2 }] }), 600000000);
+  assert.equal(formatCompactIncome(999900000), '999.9M');
+  assert.equal(formatCompactIncome(999999999), '999.999999M');
+  assert.equal(formatCompactIncome(1000000000), '1B');
+  assert.equal(formatCompactIncome(1100000000), '1.1B');
+  assert.equal(formatCompactIncome(1200000000), '1.2B');
   assert.equal(formatIncomeValue(150000000), '$150.00M/s');
 });
