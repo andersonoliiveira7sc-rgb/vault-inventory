@@ -365,27 +365,23 @@ function effectImageMarkup(effect, className = '') {
 
 function selectedModifiers(effects, mutations, order = []) {
   const entries = [
-    ...effects.map((entry) => ({ type: 'effect', entry })),
     ...mutations.map((entry) => ({ type: 'mutation', entry })),
+    ...effects.map((entry) => ({ type: 'effect', entry })),
   ];
   const byKey = new Map(entries.map((modifier) => [`${modifier.type}:${modifier.entry.id}`, modifier]));
-  const selected = [];
-  const seen = new Set();
-  for (const modifier of Array.isArray(order) ? order : []) {
+  const orderRank = new Map();
+  for (const [index, modifier] of (Array.isArray(order) ? order : []).entries()) {
     const key = `${modifier?.type}:${modifier?.id}`;
-    if (byKey.has(key) && !seen.has(key)) {
-      selected.push(byKey.get(key));
-      seen.add(key);
-    }
+    if (byKey.has(key) && !orderRank.has(key)) orderRank.set(key, index);
   }
-  for (const modifier of [...entries.filter((entry) => entry.type === 'mutation'), ...entries.filter((entry) => entry.type === 'effect')]) {
-    const key = `${modifier.type}:${modifier.entry.id}`;
-    if (!seen.has(key)) {
-      selected.push(modifier);
-      seen.add(key);
-    }
-  }
-  return selected;
+  return entries
+    .filter((modifier, index) => entries.findIndex((entry) => entry.type === modifier.type && entry.entry.id === modifier.entry.id) === index)
+    .sort((left, right) => {
+      if (left.type !== right.type) return left.type === 'mutation' ? -1 : 1;
+      const leftRank = orderRank.get(`${left.type}:${left.entry.id}`) ?? Number.MAX_SAFE_INTEGER;
+      const rightRank = orderRank.get(`${right.type}:${right.entry.id}`) ?? Number.MAX_SAFE_INTEGER;
+      return leftRank - rightRank;
+    });
 }
 
 function compactIncome(value) {
@@ -416,10 +412,28 @@ function renderModifierPreview(brainrotName, baseIncome, effects, mutations, ord
   const modifiers = selectedModifiers(effects, mutations, order);
   const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
   const income = totalIncome ? ` [${compactIncome(totalIncome)}]` : '';
+  const presentation = `${String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR')}${income}${modifiers.length ? ` - ${modifiers.map(({ entry }) => entry.name.toLocaleUpperCase('pt-BR')).join(' / ')}` : ''}`;
   const modifierIcons = modifiers.length
-    ? ` <span class="modifier-preview-separator">-</span> <span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span>`
+    ? `<span class="modifier-preview-separator">-</span><span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span>`
     : '';
-  return `<div class="modifier-preview" role="status"><strong>${escapeHtml(brainrotName || 'SELECIONE UM BRAINROT')}${income}</strong>${modifierIcons}</div>`;
+  return `<div class="modifier-preview" role="status"><strong>${escapeHtml(brainrotName || 'SELECIONE UM BRAINROT')}${income}</strong>${modifierIcons}</div>
+    <div class="modifier-copy-row"><input class="modifier-presentation" type="text" readonly aria-label="APRESENTAÇÃO DO BRAINROT PARA COPIAR" value="${escapeHtml(presentation)}"><button class="modifier-copy-button" type="button" data-copy-modifier-presentation>COPIAR</button></div>`;
+}
+
+async function copyModifierPresentation(button) {
+  const presentation = button.closest('[data-modifier-picker]')?.querySelector('.modifier-presentation')?.value;
+  if (!presentation) {
+    showToast('Não há apresentação para copiar.', true);
+    return;
+  }
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('A cópia não está disponível neste navegador.');
+    await navigator.clipboard.writeText(presentation);
+    showToast('Apresentação copiada.');
+  } catch (error) {
+    console.error('Não foi possível copiar a apresentação.', error);
+    showToast(error.message || 'Não foi possível copiar a apresentação.', true);
+  }
 }
 
 function renderModifierPicker(effects = [], mutations = [], order = [], brainrotName = '', baseIncome = 0) {
@@ -485,6 +499,10 @@ function updateModifierSelection(picker, type, id, remove = false) {
   let effects = selectedEffectsFromValue(picker.querySelector('input[name="effects"]').value);
   let mutations = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value);
   let order = modifierOrderFromValue(picker.querySelector('input[name="modifierOrder"]').value);
+  if (!remove && (type === 'effect' ? effects : mutations).some((entry) => entry.id === id)) {
+    updateModifierPicker(picker);
+    return;
+  }
   if (remove) {
     if (type === 'effect') effects = effects.filter((entry) => entry.id !== id);
     else mutations = mutations.filter((entry) => entry.id !== id);
@@ -733,7 +751,13 @@ function selectedMutationsFromValue(value = '') {
   if (!value) return [];
   try {
     const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((entry) => entry && entry.id) : [];
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set();
+    return parsed.filter((entry) => {
+      if (!entry?.id || seen.has(entry.id)) return false;
+      seen.add(entry.id);
+      return true;
+    });
   } catch {
     return [];
   }
@@ -1519,6 +1543,10 @@ async function importSpreadsheet(file) {
 document.querySelector('#app').addEventListener('click', (event) => {
   const target = event.target.closest('button, a, [data-close-modal]');
   if (!target) return;
+  if (target.hasAttribute('data-copy-modifier-presentation')) {
+    copyModifierPresentation(target);
+    return;
+  }
   if (target.hasAttribute('data-sign-out')) {
     if (supabase) {
       clearTimeout(syncTimer);
