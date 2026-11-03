@@ -85,7 +85,29 @@
 }
 
 .item-editor-modal {
-  width: min(100%, 650px);
+  width: min(100%, 1080px);
+}
+
+.item-editor-modal #record-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.item-editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+  align-items: stretch;
+  gap: 20px;
+}
+
+.item-editor-fields {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+}
+
+.item-editor-fields > input[name="categoryRebirth"] {
+  display: none;
 }
 
 .item-editor-modal .credential-fields-grid,
@@ -114,6 +136,61 @@
 
 .item-editor-modal .item-form-grid > label:not(.modifier-field) {
   text-align: left;
+}
+
+.item-preview {
+  display: grid;
+  grid-template-rows: auto minmax(200px, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: 13px;
+  min-width: 0;
+  min-height: 100%;
+  padding: 14px;
+  border: 1px solid #263341;
+  border-radius: 10px;
+  background: #0c131b;
+}
+
+.item-preview > .modifier-selected {
+  width: 100%;
+  min-height: 25px;
+}
+
+.brainrot-preview-image-wrap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 200px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.brainrot-preview-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 310px;
+  object-fit: contain;
+}
+
+.brainrot-preview-unavailable {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #78889b;
+  font-size: 9px;
+  text-align: center;
+}
+
+.brainrot-preview-unavailable .icon {
+  width: 28px;
+  height: 28px;
+  color: #566578;
+}
+
+.item-preview .modifier-copy-row {
+  align-self: end;
 }
 
 .modifier-picker {
@@ -334,5 +411,20 @@
   .item-editor-modal .credential-fields-grid,
   .item-editor-modal .item-account-optional-fields {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .item-editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .item-preview {
+    grid-template-rows: auto minmax(180px, 240px) auto;
+    min-height: 0;
+  }
+
+  .brainrot-preview-image-wrap {
+    min-height: 180px;
   }
 }

@@ -59,6 +59,22 @@ test('catalog records use wiki ids, parsed incomes, source metadata, and stable 
   assert.equal(record.sourceUrl, 'https://stealabrainrot.fandom.com/wiki/Brainrot_1');
 });
 
+test('catalog falls back to the original infobox image when a card image is unavailable', () => {
+  const entries = [...parseBrainrotIndex(indexWikitext), { name: 'Brainrot With Infobox Image', category: 'Secret' }];
+  const pages = new Map([['brainrot with infobox image', {
+    title: 'Brainrot With Infobox Image',
+    pageid: 101,
+    wikitext: '{{Brainrot Infobox|image1=Brainrot.png|income=1M}}',
+  }]]);
+  const imageFallbacks = new Map([['brainrot with infobox image', {
+    title: 'Brainrot With Infobox Image',
+    imageUrl: 'https://static.wikia.nocookie.net/stealabr/images/a/ab/Brainrot.png/revision/latest',
+  }]]);
+  const catalog = buildBrainrotCatalog({ entries, images: new Map(), pages, imageFallbacks });
+  const brainrot = catalog.brainrots.find((entry) => entry.name === 'Brainrot With Infobox Image');
+  assert.equal(brainrot.imageUrl, imageFallbacks.get('brainrot with infobox image').imageUrl);
+});
+
 test('the published catalog covers the wiki entries and finds Garama regardless of case', () => {
   assert.ok(savedCatalog.brainrots.length >= 500);
   assert.ok(new Set(savedCatalog.brainrots.flatMap((entry) => entry.categories)).size >= 9);

@@ -190,7 +190,45 @@ async function getBrainrotPages(titles) {
   return pages;
 }
 
-export function buildBrainrotCatalog({ entries, images, pages, syncedAt = new Date().toISOString() }) {
+async function getBrainrotImageFallbacks(pages, images) {
+  const missingPages = [...pages.values()]
+    .filter((page) => !images.get(normalizeCatalogText(page.title))?.imageUrl)
+    .map((page) => ({ title: page.title, imageFile: parseBrainrotInfobox(page.wikitext).imageFile }))
+    .filter((page) => page.imageFile);
+  const files = [...new Set(missingPages.map(({ imageFile }) => imageFile))];
+  const imageUrls = new Map();
+
+  for (let start = 0; start < files.length; start += 40) {
+    const batch = files.slice(start, start + 40);
+    const payload = await requestWiki({
+      action: 'query',
+      titles: batch.map((file) => `File:${file}`).join('|'),
+      prop: 'imageinfo',
+      iiprop: 'url',
+      format: 'json',
+      formatversion: '2',
+    });
+    for (const page of payload.query?.pages ?? []) {
+      const imageUrl = page.imageinfo?.[0]?.url;
+      if (!imageUrl) continue;
+      try {
+        const url = new URL(imageUrl);
+        if (url.protocol === 'https:' && url.hostname === 'static.wikia.nocookie.net') {
+          imageUrls.set(normalizeCatalogText(page.title.replace(/^File:/i, '')), url.href);
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  return new Map(missingPages.flatMap(({ title, imageFile }) => {
+    const imageUrl = imageUrls.get(normalizeCatalogText(imageFile));
+    return imageUrl ? [[normalizeCatalogText(title), { title, imageUrl }]] : [];
+  }));
+}
+
+export function buildBrainrotCatalog({ entries, images, pages, imageFallbacks = new Map(), syncedAt = new Date().toISOString() }) {
   const merged = new Map();
   for (const entry of entries) {
     const image = images.get(normalizeCatalogText(entry.name));
@@ -198,6 +236,7 @@ export function buildBrainrotCatalog({ entries, images, pages, syncedAt = new Da
     const key = normalizeCatalogText(pageTitle);
     const page = pages.get(key) ?? pages.get(normalizeCatalogText(entry.name));
     const details = parseBrainrotInfobox(page?.wikitext ?? '');
+    const imageFallback = imageFallbacks.get(key);
     const existing = merged.get(key);
     if (existing) {
       if (!existing.categories.includes(entry.category)) existing.categories.push(entry.category);
@@ -214,7 +253,7 @@ export function buildBrainrotCatalog({ entries, images, pages, syncedAt = new Da
       rarity: details.rarity || entry.category,
       income,
       incomeRaw: details.incomeRaw,
-      imageUrl: image?.imageUrl ?? '',
+      imageUrl: image?.imageUrl || imageFallback?.imageUrl || '',
       sourcePage: page?.title ?? pageTitle,
       sourceUrl: wikiPageUrl(page?.title ?? pageTitle),
       availability: details.status,
@@ -251,7 +290,8 @@ export async function syncBrainrots({ root = projectRoot, now = () => new Date()
     const index = await getBrainrotIndex();
     const titles = [...new Set(index.entries.map((entry) => index.images.get(normalizeCatalogText(entry.name))?.title ?? entry.name))];
     const pages = await getBrainrotPages(titles);
-    const catalog = buildBrainrotCatalog({ ...index, pages, syncedAt: attemptedAt });
+    const imageFallbacks = await getBrainrotImageFallbacks(pages, index.images);
+    const catalog = buildBrainrotCatalog({ ...index, pages, imageFallbacks, syncedAt: attemptedAt });
     const missingIncome = catalog.brainrots.filter((entry) => entry.income === null).map(({ id, name }) => ({ id, name }));
     const missingIcons = catalog.brainrots.filter((entry) => !entry.imageUrl).map(({ id, name }) => ({ id, name }));
     const status = {

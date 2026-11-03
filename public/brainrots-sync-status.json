@@ -135,12 +135,7 @@
       "name": "Tipi Topi Taco"
     }
   ],
-  "missingIconCount": 1,
-  "missingIcons": [
-    {
-      "id": "brainrot:2364",
-      "name": "Tacorita Bicicleta"
-    }
-  ],
+  "missingIconCount": 0,
+  "missingIcons": [],
   "error": null
 }

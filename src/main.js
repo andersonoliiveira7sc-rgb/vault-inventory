@@ -357,6 +357,15 @@ function safeEffectIconUrl(value) {
   }
 }
 
+function brainrotPreviewImageUrl(brainrot) {
+  const imageUrl = safeEffectIconUrl(brainrot?.imageUrl);
+  if (!imageUrl) return '';
+  const url = new URL(imageUrl);
+  url.pathname = url.pathname.replace(/\/revision\/latest\/scale-to-(?:width|height)-down\/\d+/i, '/revision/latest');
+  url.searchParams.set('format', 'png');
+  return url.href;
+}
+
 function effectImageMarkup(effect, className = '') {
   const iconUrl = safeEffectIconUrl(effect.iconUrl);
   const image = iconUrl
@@ -402,20 +411,23 @@ function renderModifierIcons(modifiers, size = 'large', interactive = true) {
   }).join('');
 }
 
-function renderModifierPreview(brainrotName, baseIncome, effects, mutations, order) {
+function renderModifierPreview(brainrot, brainrotName, baseIncome, effects, mutations, order) {
   const modifiers = selectedModifiers(effects, mutations, order);
   const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
   const income = totalIncome ? ` [${formatCompactIncome(totalIncome)}]` : '';
   const presentation = `${String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR')}${income}${modifiers.length ? ` - ${modifiers.map(({ entry }) => entry.name.toLocaleUpperCase('pt-BR')).join('/')}` : ''}`;
-  const modifierIcons = modifiers.length
-    ? `<span class="modifier-preview-separator">-</span><span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span>`
-    : '';
-  return `<div class="modifier-preview" role="status"><strong>${escapeHtml(brainrotName || 'SELECIONE UM BRAINROT')}${income}</strong>${modifierIcons}</div>
-    <div class="modifier-copy-row"><strong class="modifier-presentation" aria-label="APRESENTAÇÃO DO BRAINROT">${escapeHtml(presentation)}</strong><button class="modifier-copy-button" type="button" data-copy-modifier-presentation aria-label="Copiar apresentação" title="Copiar apresentação">${icon('copy')}</button></div>`;
+  const imageUrl = brainrotPreviewImageUrl(brainrot);
+  return `<aside class="item-preview" data-item-preview aria-label="PRÉVIA DO BRAINROT">
+    <div class="modifier-selected" aria-label="MODIFICADORES SELECIONADOS">${renderModifierIcons(modifiers)}</div>
+    <div class="brainrot-preview-image-wrap">${imageUrl
+      ? `<img class="brainrot-preview-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(brainrotName)}" decoding="async"><span class="brainrot-preview-unavailable" hidden>${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`
+      : `<span class="brainrot-preview-unavailable">${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`}</div>
+    <div class="modifier-copy-row"><strong class="modifier-presentation" aria-label="APRESENTAÇÃO DO BRAINROT">${escapeHtml(presentation)}</strong><button class="modifier-copy-button" type="button" data-copy-modifier-presentation aria-label="Copiar apresentação" title="Copiar apresentação">${icon('copy')}</button></div>
+  </aside>`;
 }
 
 async function copyModifierPresentation(button) {
-  const presentation = button.closest('[data-modifier-picker]')?.querySelector('.modifier-presentation')?.textContent?.trim();
+  const presentation = button.closest('form')?.querySelector('.modifier-presentation')?.textContent?.trim();
   if (!presentation) {
     showToast('Não há apresentação para copiar.', true);
     return;
@@ -441,15 +453,13 @@ async function copyModifierPresentation(button) {
   }
 }
 
-function renderModifierPicker(effects = [], mutations = [], order = [], brainrotName = '', baseIncome = 0) {
+function renderModifierPicker(effects = [], mutations = [], order = []) {
   const selectedEffects = normalizeEffectSnapshots(effects, effectCatalog);
   const selectedMutations = buildMutationCatalog(mutations);
   const modifiers = selectedModifiers(selectedEffects, selectedMutations, order);
   return `<div class="modifier-picker" data-modifier-picker>
-    <div class="modifier-selected" aria-label="MODIFICADORES SELECIONADOS">${renderModifierIcons(modifiers)}</div>
     <input id="modifier-search" type="search" autocomplete="off" placeholder="PESQUISAR MUTAÇÃO OU EFEITO..." aria-label="PESQUISAR MUTAÇÃO OU EFEITO" aria-controls="modifier-suggestions" aria-expanded="false">
     <div id="modifier-suggestions" class="effect-suggestions modifier-suggestions" role="listbox" hidden></div>
-    <div class="modifier-preview-wrap">${renderModifierPreview(brainrotName, baseIncome, selectedEffects, selectedMutations, order)}</div>
     <input name="effects" type="hidden" value="${escapeHtml(JSON.stringify(selectedEffects))}">
     <input name="mutations" type="hidden" value="${escapeHtml(JSON.stringify(selectedMutations))}">
     <input name="modifierOrder" type="hidden" value="${escapeHtml(JSON.stringify(modifiers.map(({ type, entry }) => ({ type, id: entry.id }))))}">
@@ -465,7 +475,7 @@ function updateModifierSummary(form) {
   const selectedBrainrot = selectedBrainrotFromValue(form.querySelector('input[name="brainrot"]').value || '');
   const brainrotName = selectedBrainrot?.name ?? form.querySelector('#brainrot-search').value.trim();
   const baseIncome = Number(form.querySelector('input[name="brainrotIncome"]').value) || 0;
-  picker.querySelector('.modifier-preview-wrap').innerHTML = renderModifierPreview(brainrotName, baseIncome, effects, mutations, order);
+  form.querySelector('[data-item-preview]').outerHTML = renderModifierPreview(selectedBrainrot, brainrotName, baseIncome, effects, mutations, order);
 }
 
 function updateModifierPicker(picker, query = '') {
@@ -535,7 +545,6 @@ function updateModifierSelection(picker, type, id, remove = false) {
   picker.querySelector('input[name="effects"]').value = JSON.stringify(effects);
   picker.querySelector('input[name="mutations"]').value = JSON.stringify(mutations);
   picker.querySelector('input[name="modifierOrder"]').value = JSON.stringify(modifiers.map(({ type: modifierType, entry }) => ({ type: modifierType, id: entry.id })));
-  picker.querySelector('.modifier-selected').innerHTML = renderModifierIcons(modifiers);
   const search = picker.querySelector('#modifier-search');
   search.value = '';
   updateModifierPicker(picker);
@@ -579,7 +588,10 @@ async function loadBrainrotCatalog() {
     brainrotCatalogSyncStatus = payload.syncStatus ?? null;
     brainrotCatalogLoadError = '';
     const picker = document.querySelector('[data-brainrot-picker]');
-    if (picker) updateBrainrotPicker(picker, selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value), picker.querySelector('#brainrot-search').value);
+    if (picker) {
+      updateBrainrotPicker(picker, selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value), picker.querySelector('#brainrot-search').value);
+      updateModifierSummary(picker.closest('form'));
+    }
   } catch (error) {
     console.warn('Catálogo de Brainrots indisponível.', error);
     brainrotCatalogLoadError = error.message || 'Não foi possível carregar o catálogo de Brainrots.';
@@ -1229,11 +1241,21 @@ function renderModal() {
     : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label>`;
   const selectedEffects = !isAccount && !isItemAccount && editing ? effectsForItem(editing) : [];
   const selectedMutations = !isAccount && !isItemAccount && editing ? editing.mutations ?? [] : [];
-  const selectedBrainrot = editing?.brainrot ?? (editing?.brainrotId ? brainrotCatalog.find((entry) => entry.id === editing.brainrotId) : null);
+  const selectedBrainrot = (editing?.brainrotId ? brainrotCatalog.find((entry) => entry.id === editing.brainrotId) : null) ?? editing?.brainrot ?? null;
   const title = editing ? `Editar ${isAccount || isItemAccount ? 'conta' : 'item'}` : bulkAccount ? 'Novas contas' : `Nova ${isAccount || isItemAccount ? 'conta' : 'item'}`;
+  const brainrotName = selectedBrainrot?.name ?? editing?.brainrotName ?? editing?.name ?? '';
+  const brainrotIncome = Number(editing?.brainrotIncome ?? selectedBrainrot?.income ?? 0);
+  const itemEditorMarkup = `<div class="item-editor-layout">
+    <div class="item-editor-fields">${itemRebirthField}
+      <div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div>
+      <div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div>
+      <div class="item-form-grid"><label>BRAINROT${renderBrainrotPicker(selectedBrainrot, editing?.brainrotName ?? editing?.name ?? '')}</label><label>INCOME BASE / S<input name="brainrotIncome" type="number" min="0" step="any" placeholder="INCOME BASE / S" value="${escapeHtml(String(editing?.brainrotIncome ?? selectedBrainrot?.income ?? ''))}"></label><label class="modifier-field">MUTAÇÕES E EFEITOS${renderModifierPicker(selectedEffects, selectedMutations, editing?.modifierOrder ?? [])}</label></div>
+    </div>
+    ${renderModifierPreview(selectedBrainrot, brainrotName, brainrotIncome, selectedEffects, selectedMutations, editing?.modifierOrder ?? [])}
+  </div>`;
   return `<div class="modal-backdrop" data-close-modal><section class="modal ${!isAccount && !isItemAccount ? 'item-editor-modal' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">${isAccount ? 'GERENCIAMENTO DE CONTAS' : 'GERENCIAMENTO DE ITENS'}</span><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div>
     <form id="record-form" data-kind="${isItemAccount ? 'item-account' : isAccount ? 'account' : 'item'}" data-id="${editing?.id ?? ''}" data-bulk="${bulkAccount}" data-rebirth-items="${rebirthItems}">
-      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : `${itemRebirthField}<div class="credential-fields-grid"><label>Nick da conta<input name="accountNick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0" value="${escapeHtml(editing?.accountNick ?? itemAccount.nick ?? editingItemAccount?.nick ?? editingItemAccount?.name ?? '')}"></label><label>Senha da conta<span class="password-input-wrap"><input name="accountPassword" type="password" required maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.accountPassword ?? itemAccount.password ?? editingItemAccount?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="accountEmail" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.accountEmail ?? itemAccount.email ?? editingItemAccount?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="accountNote" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta" value="${escapeHtml(editing?.accountNote ?? itemAccount.note ?? editingItemAccount?.note ?? '')}"></label></div><div class="item-form-grid"><label>BRAINROT${renderBrainrotPicker(selectedBrainrot, editing?.brainrotName ?? editing?.name ?? '')}</label><label>INCOME BASE / S<input name="brainrotIncome" type="number" min="0" step="any" placeholder="INCOME BASE / S" value="${escapeHtml(String(editing?.brainrotIncome ?? selectedBrainrot?.income ?? ''))}"></label><label class="modifier-field">MUTAÇÕES E EFEITOS${renderModifierPicker(selectedEffects, selectedMutations, editing?.modifierOrder ?? [], selectedBrainrot?.name ?? editing?.brainrotName ?? editing?.name ?? '', Number(editing?.brainrotIncome ?? selectedBrainrot?.income ?? 0))}</label></div>`}
+      ${isItemAccount ? renderNewItemAccountForm() : isAccount ? renderAccountForm(editing, bulkAccount, selectedAccountType, rebirthItems) : itemEditorMarkup}
       <div class="modal-actions">${editing ? `<button type="button" class="danger-button" data-delete-${isAccount ? 'account' : 'item'}="${editing.id}">${icon('trash')} Excluir</button>` : '<span></span>'}<button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary">${editing ? 'Salvar alteracoes' : 'Cadastrar'}</button></div>
     </form></section></div>`;
 }
@@ -1665,7 +1687,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     return;
   }
   if (target.dataset.removeModifierType && target.dataset.removeModifierId) {
-    const picker = target.closest('[data-modifier-picker]');
+    const picker = target.closest('form')?.querySelector('[data-modifier-picker]');
     updateModifierSelection(picker, target.dataset.removeModifierType, target.dataset.removeModifierId, true);
     return;
   }
@@ -1906,9 +1928,15 @@ document.querySelector('#app').addEventListener('focusin', (event) => {
 });
 
 document.querySelector('#app').addEventListener('error', (event) => {
-  if (!event.target.matches('.effect-icon-image')) return;
-  event.target.hidden = true;
-  event.target.parentElement.querySelector('.effect-icon-unavailable')?.removeAttribute('hidden');
+  if (event.target.matches('.effect-icon-image')) {
+    event.target.hidden = true;
+    event.target.parentElement.querySelector('.effect-icon-unavailable')?.removeAttribute('hidden');
+    return;
+  }
+  if (event.target.matches('.brainrot-preview-image')) {
+    event.target.hidden = true;
+    event.target.parentElement.querySelector('.brainrot-preview-unavailable')?.removeAttribute('hidden');
+  }
 }, true);
 
 document.querySelector('#app').addEventListener('pointerdown', (event) => {
