@@ -4,6 +4,7 @@ import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, format
 import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection } from './effects.js';
 import './style.css';
 import './brainrot-picker.css';
+import './inventory-enhancements.css';
 
 const STORAGE_KEY = 'vault-inventory-v1';
 const LOCAL_INVENTORY_OWNER_KEY = 'vault-inventory-cloud-owner-v1';
@@ -42,6 +43,7 @@ const makeId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.
 const sampleData = {
   accounts: [],
   accountCategories: [],
+  accountCategoryOrder: [],
   items: [],
   itemAccounts: [],
   customEmojiOptions: [],
@@ -53,6 +55,7 @@ const sampleData = {
   })),
   usdBrlRate: null,
   usdBrlTimestamp: '',
+  usdBrlProvider: '',
 };
 
 function loadData() {
@@ -65,6 +68,10 @@ function loadData() {
     parsed.accountCategories = Array.isArray(parsed.accountCategories)
       ? [...new Set(parsed.accountCategories.filter((category) => typeof category === 'string').map((category) => category.trim()).filter((category) => category && !isRebirthItemsCategory(category)))]
       : [];
+    parsed.accountCategoryOrder = Array.isArray(parsed.accountCategoryOrder)
+      ? [...new Set(parsed.accountCategoryOrder.filter((category) => typeof category === 'string' && parsed.accountCategories.includes(category)))]
+      : [];
+    parsed.accountCategoryOrder.push(...parsed.accountCategories.filter((category) => !parsed.accountCategoryOrder.includes(category)));
     parsed.customEmojiOptions = Array.isArray(parsed.customEmojiOptions)
       ? parsed.customEmojiOptions.filter((option) => option && typeof option.emoji === 'string' && typeof option.name === 'string').map((option) => ({ emoji: option.emoji, name: option.name.trim() })).filter((option) => option.emoji && option.name)
       : [];
@@ -81,6 +88,11 @@ function loadData() {
     });
     parsed.usdBrlRate = Number.isFinite(Number(parsed.usdBrlRate)) && Number(parsed.usdBrlRate) > 0 ? Number(parsed.usdBrlRate) : null;
     parsed.usdBrlTimestamp = typeof parsed.usdBrlTimestamp === 'string' ? parsed.usdBrlTimestamp : '';
+    parsed.usdBrlProvider = parsed.usdBrlProvider === 'wise' ? 'wise' : '';
+    if (!parsed.usdBrlProvider) {
+      parsed.usdBrlRate = null;
+      parsed.usdBrlTimestamp = '';
+    }
     parsed.itemAccounts = Array.isArray(parsed.itemAccounts)
       ? parsed.itemAccounts.filter((account) => account && typeof account === 'object').map((account) => ({
         ...account,
@@ -127,6 +139,7 @@ let modal = null;
 let toastTimer;
 let selectedRebirth = null;
 let selectedAccountCategory = null;
+let rebirthVerificationFilter = 'all';
 const revealedPasswords = new Set();
 const expandedItemAccounts = new Set();
 let itemAccountGroups = new Map();
@@ -287,6 +300,22 @@ async function initializeCloudApp() {
 
 function accountCategories() {
   return data.accountCategories;
+}
+
+function orderedAccountCategories(categories = accountCategories()) {
+  const order = new Map((data.accountCategoryOrder ?? []).map((category, index) => [category, index]));
+  return [...categories].sort((left, right) => (order.get(left) ?? Number.MAX_SAFE_INTEGER) - (order.get(right) ?? Number.MAX_SAFE_INTEGER));
+}
+
+function moveAccountCategory(category, direction) {
+  const categories = orderedAccountCategories(accountCategories().filter((entry) => !isRebirthItemsCategory(entry)));
+  const index = categories.indexOf(category);
+  const targetIndex = index + direction;
+  if (index < 0 || targetIndex < 0 || targetIndex >= categories.length) return false;
+  [categories[index], categories[targetIndex]] = [categories[targetIndex], categories[index]];
+  const hiddenCategories = orderedAccountCategories(accountCategories().filter(isRebirthItemsCategory));
+  data.accountCategoryOrder = [...categories, ...hiddenCategories];
+  return true;
 }
 
 function accountFor(item) {
@@ -767,9 +796,15 @@ function randomString(alphabet, length) {
   return result;
 }
 
-function addHistory(text, detail, type = 'stock') {
-  data.history.unshift({ id: makeId(), text, detail, type, time: Date.now() });
-  data.history = data.history.slice(0, 30);
+function addHistory(text, detail, type = 'stock', snapshot = undefined) {
+  data.history.unshift({
+    id: makeId(),
+    text,
+    detail,
+    type,
+    time: Date.now(),
+    ...(snapshot === undefined ? {} : { snapshot: structuredClone(snapshot) }),
+  });
 }
 
 function filteredItems() {
@@ -908,7 +943,6 @@ function renderDashboard() {
   const coloredStockItems = dashboardStockItems();
   const totalUnits = coloredStockItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
   const restock = data.items.filter((item) => itemStatus(item) === 'restock').length;
-  const eldoradoProfit = panelProfitSummary(0);
   const ggmaxProfit = panelProfitSummary(1);
   const visible = filteredItems().slice(0, 5);
   const rebirthAccounts = data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && rebirthOptions.some((option) => Number(account.categoryRebirth) === option.value));
@@ -919,7 +953,7 @@ function renderDashboard() {
     <section class="stats-grid">
       <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${rebirthAccounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon green">${icon('box')}</span><span class="stat-caption">ITENS EM ESTOQUE</span></div><div class="stat-value">${totalUnits}<span class="stat-unit"> unidades</span></div><div class="stat-foot">${coloredStockItems.length} tipos de itens cadastrados</div></article>
-      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber stat-dollar-icon">$</span><span class="stat-caption">LUCRO ELDORADO | PAINEL 1</span></div><div class="stat-value"><output data-dashboard-profit-total="0">${eldoradoProfit}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
+      <article class="stat-card"><div class="stat-top"><span class="stat-icon amber stat-dollar-icon">$</span><span class="stat-caption">LUCRO ELDORADO | PAINEL 1</span></div><div class="stat-value"><output data-dashboard-profit-total="0">${dashboardDollarProfit(0)}</output></div><div class="stat-subvalue"><output data-dashboard-profit-real-total="0">${dashboardConvertedProfit(0)}</output></div><div class="stat-foot">Estimativa convertida pela cotação Wise USD/BRL</div></article>
       <article class="stat-card"><div class="stat-top"><span class="stat-icon blue stat-dollar-icon">$</span><span class="stat-caption">LUCRO GGMAX | PAINEL 2</span></div><div class="stat-value"><output data-dashboard-profit-total="1">${ggmaxProfit}</output></div><div class="stat-foot">Estimativa baseada nos valores cadastrados</div></article>
     </section>
     <section class="dashboard-grid">
@@ -941,9 +975,14 @@ function isRebirthItemsAccount(account) {
   return Boolean(account?.rebirthItemsAccount || isRebirthItemsCategory(account?.customCategory));
 }
 
+function rebirthAccountUnitCount(account) {
+  const items = data.items.filter((item) => item.accountId === account.id);
+  return Math.min(10, items.reduce((sum, item) => sum + Number(item.quantity), 0) + Math.max(0, Number(account.rebirthUnits) || 0));
+}
+
 function renderManagedAccountCard(account, showUnitAdjustments = false) {
   const items = data.items.filter((item) => item.accountId === account.id);
-  const units = Math.min(10, items.reduce((sum, item) => sum + Number(item.quantity), 0) + Math.max(0, Number(account.rebirthUnits) || 0));
+  const units = rebirthAccountUnitCount(account);
   const unitStatus = units >= 7 ? 'units-ok' : units >= 4 ? 'units-attention' : 'units-urgent';
   const passwordVisible = revealedPasswords.has(account.id);
   const publicationStatus = publicationOptions.find((option) => option.value === account.publicationStatus)?.value ?? '';
@@ -1013,10 +1052,23 @@ function panelProfitSummary(panelIndex) {
   return values.length ? values.join(' · ') : '-';
 }
 
+function dashboardDollarProfit(panelIndex) {
+  const totals = panelProfitTotals(panelIndex);
+  return totals.hasDollar ? totals.dollar.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : '-';
+}
+
+function dashboardConvertedProfit(panelIndex) {
+  const totals = panelProfitTotals(panelIndex);
+  if (!totals.hasDollar) return '—';
+  return data.usdBrlRate ? panelTotalLabel(totals.dollar * data.usdBrlRate) : 'Cotação Wise indisponível';
+}
+
 function refreshDashboardProfitTotals() {
   [0, 1].forEach((panelIndex) => {
     const output = document.querySelector(`[data-dashboard-profit-total="${panelIndex}"]`);
-    if (output) output.textContent = panelProfitSummary(panelIndex);
+    if (output) output.textContent = panelIndex === 0 ? dashboardDollarProfit(panelIndex) : panelProfitSummary(panelIndex);
+    const convertedOutput = document.querySelector(`[data-dashboard-profit-real-total="${panelIndex}"]`);
+    if (convertedOutput) convertedOutput.textContent = dashboardConvertedProfit(panelIndex);
   });
 }
 
@@ -1059,8 +1111,8 @@ function refreshProfitRowOutputs(panelIndex, rowIndex) {
 
 function renderProfitPanels() {
   const rateText = data.usdBrlRate
-    ? `Cota??o de venda PTAX: 1 USD = ${formatPanelReal(data.usdBrlRate)}${data.usdBrlTimestamp ? ` ? ${escapeHtml(data.usdBrlTimestamp)}` : ''}`
-    : 'Buscando cota??o USD/BRL do Banco Central?';
+    ? `Cota&ccedil;&atilde;o Wise: 1 USD = ${formatPanelReal(data.usdBrlRate)}${data.usdBrlTimestamp ? ` · ${escapeHtml(data.usdBrlTimestamp)}` : ''}`
+    : 'Buscando cota&ccedil;&atilde;o USD/BRL da Wise...';
   return `<section class="profit-panels-grid">${data.profitPanels.map((panel, panelIndex) => `<article class="panel profit-panel"><div class="profit-panel-heading"><input type="text" maxlength="100" aria-label="T?tulo do painel ${panelIndex + 1}" data-profit-title="${panelIndex}" value="${escapeHtml(panel.title)}"><span>PAINEL ${panelIndex + 1}</span></div><p class="profit-rate" data-usd-rate-status>${rateText}</p><div class="profit-table-wrap"><table class="profit-table"><thead><tr><th>Rebirth</th><th>Valor d?lar</th><th>Valor real</th><th>Taxa (%)</th><th>Lucro (US$)</th><th>Lucro (R$)</th><th>Unidades</th><th>Lucro total (US$)</th><th>Lucro total (R$)</th></tr></thead><tbody>${panel.rows.map((row, rowIndex) => {
     const units = panelUnitCount(row);
     const usd = panelDollarProfit(row);
@@ -1070,31 +1122,28 @@ function renderProfitPanels() {
 }
 
 async function refreshUsdBrlRate() {
-  const status = document.querySelector('[data-usd-rate-status]');
   try {
-    const now = new Date();
-    for (let daysBack = 0; daysBack < 8; daysBack += 1) {
-      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack);
-      const dateText = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}-${date.getFullYear()}`;
-      const url = `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)?@moeda='USD'&@dataCotacao='${dateText}'&$top=100&$format=json&$select=cotacaoVenda,dataHoraCotacao`;
-      const response = await fetch(url);
-      if (!response.ok) continue;
-      const result = await response.json();
-      const quote = result.value?.at(-1);
-      if (!quote || !Number.isFinite(Number(quote.cotacaoVenda))) continue;
-      data.usdBrlRate = Number(quote.cotacaoVenda);
-      data.usdBrlTimestamp = String(quote.dataHoraCotacao ?? dateText);
-      persist();
-      document.querySelectorAll('[data-usd-rate-status]').forEach((element) => {
-        element.textContent = `Cotação de venda PTAX: 1 USD = ${formatPanelReal(data.usdBrlRate)} · ${data.usdBrlTimestamp}`;
-      });
-      data.profitPanels.forEach((panel, panelIndex) => panel.rows.forEach((row, rowIndex) => refreshProfitRowOutputs(panelIndex, rowIndex)));
-      return;
-    }
-    if (status) status.textContent = data.usdBrlRate ? `Cotação salva: 1 USD = ${formatPanelReal(data.usdBrlRate)} · não foi possível atualizar agora.` : 'Cotação indisponível; os valores em dólar não podem ser calculados no momento.';
+    const response = await fetch('/api/usd-brl-rate', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`A consulta da cotação respondeu com HTTP ${response.status}.`);
+    const quote = await response.json();
+    if (!Number.isFinite(Number(quote.value)) || Number(quote.value) <= 0) throw new Error('A Wise retornou uma cotação inválida.');
+    data.usdBrlRate = Number(quote.value);
+    data.usdBrlTimestamp = quote.time !== null && quote.time !== undefined && Number.isFinite(Number(quote.time))
+      ? new Date(Number(quote.time)).toLocaleString('pt-BR')
+      : '';
+    data.usdBrlProvider = 'wise';
+    persist();
+    document.querySelectorAll('[data-usd-rate-status]').forEach((element) => {
+      element.textContent = `Cotação Wise: 1 USD = ${formatPanelReal(data.usdBrlRate)}${data.usdBrlTimestamp ? ` · ${data.usdBrlTimestamp}` : ''}`;
+    });
+    data.profitPanels.forEach((panel, panelIndex) => panel.rows.forEach((row, rowIndex) => refreshProfitRowOutputs(panelIndex, rowIndex)));
+    refreshDashboardProfitTotals();
   } catch (error) {
     console.warn('Não foi possível atualizar a cotação USD/BRL.', error);
-    if (status) status.textContent = data.usdBrlRate ? `Cotação salva: 1 USD = ${formatPanelReal(data.usdBrlRate)} · não foi possível atualizar agora.` : 'Cotação indisponível; os valores em dólar não podem ser calculados no momento.';
+    document.querySelectorAll('[data-usd-rate-status]').forEach((element) => {
+      element.textContent = data.usdBrlRate ? `Cotação Wise salva: 1 USD = ${formatPanelReal(data.usdBrlRate)} · não foi possível atualizar agora.` : 'Cotação Wise indisponível; os valores em dólar não podem ser convertidos no momento.';
+    });
+    refreshDashboardProfitTotals();
   }
 }
 
@@ -1112,19 +1161,30 @@ function renderAccounts() {
     : rebirthOptions.find((option) => option.value === Number(selectedRebirth))?.label);
   const bulkAccount = typeof selectedRebirth === 'number' || selectedAccountCategory !== null;
   const bulkAccountAction = bulkAccount ? 'data-bulk-account' : '';
-  const visibleCustomCategories = accountCategories().filter((category) => !isRebirthItemsCategory(category));
+  const visibleCustomCategories = orderedAccountCategories(accountCategories().filter((category) => !isRebirthItemsCategory(category)));
   const customCategoryCards = visibleCustomCategories.map((category) => {
     const categoryAccounts = data.accounts.filter((account) => account.customCategory === category);
     const count = categoryAccounts.length;
     const unpublishedAccounts = categoryAccounts.filter((account) => !hasPublicationColor(account.publicationStatus)).length;
-    return `<article class="custom-category-card"><button type="button" class="rebirth-option-card custom-category-open" data-open-account-category="${escapeHtml(category)}" data-category-page="${page}"><span class="rebirth-option-label">${escapeHtml(category)}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta' : 'contas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button><button type="button" class="icon-button custom-category-delete" data-delete-account-category="${escapeHtml(category)}" aria-label="Remover categoria ${escapeHtml(category)}" title="Remover categoria">${icon('trash')}</button></article>`;
+    const categoryIndex = visibleCustomCategories.indexOf(category);
+    const orderControls = page === 'accounts-items'
+      ? `<div class="custom-category-order"><button type="button" data-move-account-category="${escapeHtml(category)}" data-category-direction="-1" aria-label="Mover ${escapeHtml(category)} para cima" title="Mover para cima" ${categoryIndex === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move-account-category="${escapeHtml(category)}" data-category-direction="1" aria-label="Mover ${escapeHtml(category)} para baixo" title="Mover para baixo" ${categoryIndex === visibleCustomCategories.length - 1 ? 'disabled' : ''}>↓</button></div>`
+      : '';
+    return `<article class="custom-category-card"><button type="button" class="rebirth-option-card custom-category-open" data-open-account-category="${escapeHtml(category)}" data-category-page="${page}"><span class="rebirth-option-label">${escapeHtml(category)}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta' : 'contas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button><button type="button" class="icon-button custom-category-delete" data-delete-account-category="${escapeHtml(category)}" aria-label="Remover categoria ${escapeHtml(category)}" title="Remover categoria">${icon('trash')}</button>${orderControls}</article>`;
   }).join('');
   const categoryManager = `<section class="custom-category-manager"><div><h2>Categorias personalizadas</h2><p>Crie grupos adicionais sem alterar os Rebirths.</p></div><div class="custom-category-create"><label for="new-account-category">Nova categoria</label><div><input id="new-account-category" type="text" placeholder="Ex.: Contas especiais"><button type="button" class="secondary-button" data-add-account-category>${icon('plus')} Criar categoria</button></div></div></section>`;
   if (page === 'accounts-items' || page === 'items-rebirth') {
-    const customAccounts = accounts.filter((account) => page === 'items-rebirth' ? isRebirthItemsAccount(account) : account.customCategory && !isRebirthItemsAccount(account));
+    const customAccounts = accounts
+      .filter((account) => page === 'items-rebirth' ? isRebirthItemsAccount(account) : account.customCategory && !isRebirthItemsAccount(account))
+      .filter((account) => page !== 'items-rebirth'
+        || rebirthVerificationFilter === 'all'
+        || (rebirthVerificationFilter === 'verified' ? rebirthAccountUnitCount(account) === 10 : rebirthAccountUnitCount(account) < 10));
     const grouped = selectedAccountCategory ? customAccounts.filter((account) => account.customCategory === selectedAccountCategory) : [];
     const pageTitle = page === 'items-rebirth' ? 'Brainrots Para Rebirth' : 'Contas com Itens';
-    return `<section class="welcome-row"><div><h1>${pageTitle}</h1></div>${!selectedAccountCategory ? `<button class="button button-primary" data-action="add-account" ${page === 'items-rebirth' ? 'data-rebirth-items-account' : ''}>${icon('plus')} Nova conta</button>` : ''}</section>${selectedAccountCategory ? `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${grouped.length} contas · ${escapeHtml(selectedAccountCategory)}</span><button class="secondary-button" data-action="add-account" data-bulk-account>${icon('plus')} Nova conta</button></div><section class="account-grid">${grouped.map((account) => renderManagedAccountCard(account, page === 'items-rebirth')).join('')}</section>` : `<div class="page-toolbar"><span class="result-count">${customAccounts.length} contas cadastradas</span></div>${page === 'items-rebirth' ? `<section class="account-grid">${customAccounts.map((account) => renderManagedAccountCard(account, true)).join('')}</section>` : `<section class="rebirth-options-grid">${customCategoryCards || '<div class="empty-state"><strong>Nenhuma categoria personalizada</strong></div>'}</section>${categoryManager}`}`}`;
+    const verificationFilter = page === 'items-rebirth'
+      ? `<label class="rebirth-verification-filter">Verifica&ccedil;&atilde;o<select id="rebirth-verification-filter"><option value="all" ${rebirthVerificationFilter === 'all' ? 'selected' : ''}>Todas as contas</option><option value="verified" ${rebirthVerificationFilter === 'verified' ? 'selected' : ''}>Verificadas · 10 unidades</option><option value="unverified" ${rebirthVerificationFilter === 'unverified' ? 'selected' : ''}>N&atilde;o verificadas</option></select></label>`
+      : '';
+    return `<section class="welcome-row"><div><h1>${pageTitle}</h1></div>${!selectedAccountCategory ? `<button class="button button-primary" data-action="add-account" ${page === 'items-rebirth' ? 'data-rebirth-items-account' : ''}>${icon('plus')} Nova conta</button>` : ''}</section>${selectedAccountCategory ? `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${grouped.length} contas · ${escapeHtml(selectedAccountCategory)}</span>${verificationFilter}<button class="secondary-button" data-action="add-account" data-bulk-account>${icon('plus')} Nova conta</button></div><section class="account-grid">${grouped.map((account) => renderManagedAccountCard(account, page === 'items-rebirth')).join('')}</section>` : `<div class="page-toolbar"><span class="result-count">${customAccounts.length} contas cadastradas</span>${verificationFilter}</div>${page === 'items-rebirth' ? `<section class="account-grid">${customAccounts.map((account) => renderManagedAccountCard(account, true)).join('')}</section>` : `<section class="rebirth-options-grid">${customCategoryCards || '<div class="empty-state"><strong>Nenhuma categoria personalizada</strong></div>'}</section>${categoryManager}`}`}`;
   }
   return `<section class="welcome-row"><div><h1>Contas Rebirth</h1></div>${selectedRebirth === null && selectedAccountCategory === null ? `<button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button>` : ''}</section>
     ${selectedRebirth === null && selectedAccountCategory === null ? `<div class="page-toolbar"><span class="result-count">${accounts.length} conta${accounts.length === 1 ? '' : 's'} cadastrada${accounts.length === 1 ? '' : 's'}</span><span class="toolbar-filter">${icon('game')} Selecione uma categoria para ver as contas</span></div>
@@ -1145,7 +1205,40 @@ function renderAccounts() {
 function renderItemRow(item) {
   const publicationStatus = publicationOptions.find((option) => option.value === item.publicationStatus)?.value ?? '';
   const publicationButtons = publicationOptions.map((option) => `<button type="button" class="publication-dot-button publication-dot-${option.value} ${publicationStatus === option.value ? 'selected' : ''}" data-item-publication-status="${option.value}" data-item-id="${item.id}" aria-label="${option.label}" aria-pressed="${publicationStatus === option.value}" title="${option.label}"></button>`).join('');
-  return `<li class="item-publication-${publicationStatus || 'none'}"><span class="item-account-label">${itemLabel(item)}</span><span class="item-publication-buttons" aria-label="Status de publicação">${publicationButtons}</span><span class="item-row-actions"><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`;
+  return `<li class="item-publication-${publicationStatus || 'none'}"><span class="item-account-label">${itemLabel(item)}</span><span class="item-publication-buttons" aria-label="Status de publicação">${publicationButtons}</span><span class="item-row-actions"><button class="icon-button row-move" data-move-item="${item.id}" aria-label="Mover ${escapeHtml(item.name)} para outra conta" title="Mover para outra conta">${icon('arrow')}</button><button class="icon-button row-edit" data-edit-item="${item.id}" aria-label="Editar ${escapeHtml(item.name)}">${icon('edit')}</button><button class="icon-button row-delete" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.name)}">${icon('trash')}</button></span></li>`;
+}
+
+function itemAccountDestinations(excludedGroupKey = '') {
+  const destinations = new Map();
+  for (const account of data.itemAccounts) {
+    const groupKey = itemAccountGroupKey(account);
+    if (groupKey === excludedGroupKey) continue;
+    destinations.set(groupKey, {
+      id: account.id,
+      groupKey,
+      nick: account.nick,
+      password: account.password,
+      email: account.email,
+      note: account.note,
+      categoryRebirth: account.categoryRebirth,
+      customCategory: account.customCategory,
+    });
+  }
+  for (const item of data.items) {
+    const groupKey = itemAccountGroupKey(item);
+    if (groupKey === excludedGroupKey || destinations.has(groupKey)) continue;
+    destinations.set(groupKey, {
+      id: null,
+      groupKey,
+      nick: itemAccountNick(item),
+      password: itemAccountPassword(item),
+      email: itemAccountEmail(item),
+      note: itemAccountNote(item),
+      categoryRebirth: itemAccountRebirth(item),
+      customCategory: itemAccountCustomCategory(item),
+    });
+  }
+  return [...destinations.values()].sort((left, right) => left.nick.localeCompare(right.nick, 'pt-BR'));
 }
 
 function renderItemAccountGroup(key, group) {
@@ -1203,11 +1296,19 @@ function renderItems() {
 function renderHistory(history = data.history) {
   if (!history.length) return '<div class="empty-inline">As alterações realizadas aparecerão aqui.</div>';
   const types = { listed: 'history-green', stock: 'history-blue', account: 'history-teal', warning: 'history-amber' };
-  return `<div class="history-list">${history.map((entry) => `<div class="history-row"><span class="history-icon ${types[entry.type] ?? 'history-blue'}">${icon(entry.type === 'account' ? 'users' : entry.type === 'warning' ? 'clock' : entry.type === 'listed' ? 'upload' : 'box')}</span><div class="history-copy"><strong>${escapeHtml(entry.text)}</strong><span>${escapeHtml(entry.detail)}</span></div><time>${relativeTime(entry.time)}</time></div>`).join('')}</div>`;
+  return `<div class="history-list">${history.map((entry) => {
+    const timestamp = new Date(entry.time);
+    const validTimestamp = !Number.isNaN(timestamp.getTime());
+    const exactTime = validTimestamp ? timestamp.toLocaleString('pt-BR') : '';
+    const isoTime = validTimestamp ? timestamp.toISOString() : '';
+    const relative = validTimestamp ? relativeTime(entry.time) : 'hor&aacute;rio indispon&iacute;vel';
+    const snapshot = entry.snapshot === undefined ? '' : `<details class="history-details"><summary>Ver informa&ccedil;&otilde;es completas</summary><pre>${escapeHtml(JSON.stringify(entry.snapshot, null, 2))}</pre></details>`;
+    return `<div class="history-row"><span class="history-icon ${types[entry.type] ?? 'history-blue'}">${icon(entry.type === 'account' ? 'users' : entry.type === 'warning' ? 'clock' : entry.type === 'listed' ? 'upload' : 'box')}</span><div class="history-copy"><strong>${escapeHtml(entry.text)}</strong><span>${escapeHtml(entry.detail)}</span>${snapshot}</div><time datetime="${escapeHtml(isoTime)}" title="${escapeHtml(exactTime)}">${relative}</time></div>`;
+  }).join('')}</div>`;
 }
 
 function renderHistoryPage() {
-  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> RASTREABILIDADE</div><h1>Histórico</h1><p>Acompanhe as últimas alterações feitas no seu inventário.</p></div></section><section class="panel activity-panel history-page"><div class="panel-heading"><div><h2>Todas as atividades</h2><p>Exibindo até ${data.history.length} registros recentes</p></div><span class="heading-icon">${icon('clock')}</span></div>${renderHistory()}</section>`;
+  return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> RASTREABILIDADE</div><h1>Histórico</h1><p>Acompanhe as alterações feitas no seu inventário.</p></div></section><section class="panel activity-panel history-page"><div class="panel-heading"><div><h2>Todas as atividades</h2><p>${data.history.length} registro(s) salvo(s)</p></div><span class="heading-icon">${icon('clock')}</span></div>${renderHistory()}</section>`;
 }
 
 function renderBulkAccountEntry(index) {
@@ -1223,6 +1324,17 @@ function renderAccountForm(editing, bulkAccount, selectedType, rebirthItems = fa
   return `${rebirthItems ? '' : `<label>Tipo da conta<select name="accountType" required>${options}</select></label>`}${fields}`;
 }
 
+function renderMoveItemModal(item) {
+  const sourceGroupKey = itemAccountGroupKey(item);
+  const destinations = itemAccountDestinations(sourceGroupKey);
+  const options = destinations.map((destination) => {
+    const token = destination.id ?? destination.groupKey;
+    const category = destination.customCategory || (destination.categoryRebirth ? `Rebirth ${destination.categoryRebirth}` : 'Categoria não informada');
+    return `<option value="${escapeHtml(token)}">${escapeHtml(destination.nick)} · ${escapeHtml(category)}</option>`;
+  }).join('');
+  return `<div class="modal-backdrop" data-close-modal><section class="modal move-item-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><span class="modal-kicker">GERENCIAMENTO DE ITENS</span><h2 id="modal-title">Mover Brainrot</h2></div><button class="icon-button" data-close-modal aria-label="Fechar">${icon('close')}</button></div><form id="move-item-form" data-move-item-id="${escapeHtml(item.id)}"><p class="move-item-description">Selecione a conta de destino para <strong>${escapeHtml(item.brainrotName || item.name)}</strong>. Os demais dados do Brainrot ser&atilde;o preservados.</p>${destinations.length ? `<label>Conta de destino<select name="destination" required><option value="" selected disabled>Selecione uma conta</option>${options}</select></label>` : '<div class="empty-inline">N&atilde;o h&aacute; outra conta cadastrada para receber este Brainrot.</div>'}<div class="modal-actions"><button type="button" class="secondary-button" data-close-modal>Cancelar</button><button type="submit" class="button button-primary" ${destinations.length ? '' : 'disabled'}>Mover item</button></div></form></section></div>`;
+}
+
 function renderNewItemAccountForm() {
   const options = `<option value="" disabled selected>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}">${option.label}</option>`).join('')}`;
   return `<label>Tipo da conta<select name="categoryRebirth" required>${options}</select></label><div class="credential-fields-grid"><label>Nick da conta<input name="nick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0"></label><label>Senha da conta (opcional)<span class="password-input-wrap"><input name="password" type="password" maxlength="120" autocomplete="new-password" placeholder="Senha da conta"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="email" type="text" maxlength="120" placeholder="E-mail ou identificador"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta"></label></div>`;
@@ -1230,6 +1342,10 @@ function renderNewItemAccountForm() {
 
 function renderModal() {
   if (!modal) return '';
+  if (modal.kind === 'move-item') {
+    const item = data.items.find((record) => record.id === modal.id);
+    return item ? renderMoveItemModal(item) : '';
+  }
   const isItemAccount = modal.kind === 'item-account';
   const isAccount = modal.kind === 'account';
   const bulkAccount = isAccount && modal.bulk === true;
@@ -1302,7 +1418,77 @@ function showToast(message, isError = false) {
 function openModal(kind, id = null, options = {}) {
   modal = { kind, id, ...options };
   render();
-  document.querySelector(options.bulk ? '.modal [data-account-field="nick"]' : options.rebirthItems ? '.modal input[name="nick"]' : kind === 'account' ? '.modal select[name="accountType"]' : '.modal input')?.focus();
+  document.querySelector(options.bulk
+    ? '.modal [data-account-field="nick"]'
+    : options.rebirthItems
+      ? '.modal input[name="nick"]'
+      : kind === 'account'
+        ? '.modal select[name="accountType"]'
+        : kind === 'move-item'
+          ? '.modal select[name="destination"]'
+          : '.modal input')?.focus();
+}
+
+function moveItemToAccount(itemId, destinationToken) {
+  const item = data.items.find((record) => record.id === itemId);
+  if (!item) {
+    showToast('Não foi possível localizar o Brainrot para mover.', true);
+    return;
+  }
+  const sourceGroupKey = itemAccountGroupKey(item);
+  const destination = itemAccountDestinations(sourceGroupKey)
+    .find((entry) => (entry.id ?? entry.groupKey) === destinationToken);
+  if (!destination) {
+    showToast('A conta de destino não está mais disponível. Atualize a página e tente novamente.', true);
+    return;
+  }
+  let destinationAccount = destination.id
+    ? data.itemAccounts.find((account) => account.id === destination.id)
+    : null;
+  if (!destinationAccount) {
+    destinationAccount = {
+      id: makeId(),
+      nick: destination.nick,
+      password: destination.password,
+      email: destination.email,
+      note: destination.note,
+      categoryRebirth: destination.categoryRebirth,
+      customCategory: destination.customCategory,
+    };
+    data.itemAccounts.unshift(destinationAccount);
+  }
+  const source = {
+    nick: itemAccountNick(item),
+    password: itemAccountPassword(item),
+    email: itemAccountEmail(item),
+    note: itemAccountNote(item),
+    categoryRebirth: itemAccountRebirth(item),
+    customCategory: itemAccountCustomCategory(item),
+  };
+  const previous = structuredClone(item);
+  const updatedItem = {
+    ...item,
+    itemAccountId: destinationAccount.id,
+    accountNick: destinationAccount.nick,
+    accountPassword: destinationAccount.password,
+    accountEmail: destinationAccount.email,
+    accountNote: destinationAccount.note,
+    categoryRebirth: destinationAccount.categoryRebirth ?? null,
+    customCategory: destinationAccount.customCategory ?? '',
+  };
+  delete updatedItem.accountId;
+  const index = data.items.findIndex((record) => record.id === itemId);
+  data.items[index] = updatedItem;
+  addHistory(
+    `Brainrot movido: ${updatedItem.brainrotName || updatedItem.name}`,
+    `${source.nick} → ${destinationAccount.nick}`,
+    'stock',
+    { origem: source, destino: structuredClone(destinationAccount), itemAnterior: previous, itemAtualizado: structuredClone(updatedItem) },
+  );
+  modal = null;
+  persist();
+  render();
+  showToast('Brainrot movido para a outra conta.');
 }
 
 function deleteRecord(kind, id) {
@@ -1328,13 +1514,13 @@ function deleteRecord(kind, id) {
     const linkedItems = data.items.filter((item) => (savedAccount && item.itemAccountId === savedAccount.id) || itemAccountGroupKey(item) === groupKey);
     data.items = data.items.filter((item) => !linkedItems.includes(item));
     data.itemAccounts = data.itemAccounts.filter((account) => account.id !== savedAccount?.id && itemAccountGroupKey(account) !== groupKey);
-    addHistory('Conta de itens removida', `${savedAccount?.nick ?? 'Conta'} · ${linkedItems.length} item(ns) removido(s)`, 'account');
+    addHistory('Conta de itens removida', `${savedAccount?.nick ?? 'Conta'} · ${linkedItems.length} item(ns) removido(s)`, 'account', { conta: savedAccount ?? null, itens: structuredClone(linkedItems) });
   } else if (kind === 'account') {
     const linkedItems = data.items.filter((item) => item.accountId === id);
     const account = data.accounts.find((record) => record.id === id);
     data.items = data.items.filter((item) => item.accountId !== id);
     data.accounts = data.accounts.filter((record) => record.id !== id);
-    addHistory('Conta removida', `${account?.name ?? 'Conta'} · ${linkedItems.length} item(ns) removido(s)`, 'account');
+    addHistory('Conta removida', `${account?.name ?? 'Conta'} · ${linkedItems.length} item(ns) removido(s)`, 'account', { conta: account ?? null, itens: structuredClone(linkedItems) });
   } else {
     const item = data.items.find((record) => record.id === id);
     const account = item && accountFor(item);
@@ -1348,7 +1534,7 @@ function deleteRecord(kind, id) {
       data.items = data.items.map((entry) => itemAccountGroupKey(entry) === groupKey ? { ...entry, itemAccountId: savedAccount.id } : entry);
     }
     data.items = data.items.filter((record) => record.id !== id);
-    addHistory('Item removido', `${item?.name ?? 'Item'} · ${account?.name ?? 'Conta'}`, 'warning');
+    addHistory('Item removido', `${item?.name ?? 'Item'} · ${account?.name ?? (item ? itemAccountNick(item) : 'Conta')}`, 'warning', { item: item ?? null, conta: account ?? null });
   }
   modal = null;
   persist();
@@ -1375,7 +1561,7 @@ function saveForm(form) {
     };
     data.itemAccounts.unshift(record);
     expandedItemAccounts.add(itemAccountGroupKey(record));
-    addHistory('Nova conta cadastrada', `${record.nick} · Rebirth ${categoryRebirth}`, 'account');
+    addHistory('Nova conta cadastrada', `${record.nick} · Rebirth ${categoryRebirth}`, 'account', { conta: structuredClone(record) });
     page = 'items';
     searchTerm = '';
   } else if (isAccount) {
@@ -1408,6 +1594,7 @@ function saveForm(form) {
         records.length === 1 ? 'Nova conta cadastrada' : `${records.length} novas contas cadastradas`,
         `${records.slice(0, 3).map((record) => record.nick).join(', ')}${records.length > 3 ? ', ...' : ''} · ${customCategory || (rebirthItems ? 'Itens para Rebirth' : `Rebirth ${categoryRebirth}`)}`,
         'account',
+        { contas: structuredClone(records) },
       );
       selectedAccountCategory = records[0]?.customCategory || null;
       selectedRebirth = selectedAccountCategory ? null : categoryRebirth;
@@ -1418,11 +1605,12 @@ function saveForm(form) {
       const record = { ...data.accounts.find((account) => account.id === id), id: id || makeId(), name: nick, nick, password: values.password, email: (values.email ?? '').trim(), categoryRebirth, rebirth, note: (values.note ?? '').trim(), customCategory, rebirthItemsAccount: rebirthItems };
       const index = data.accounts.findIndex((account) => account.id === id);
       if (index >= 0) {
+        const previous = structuredClone(data.accounts[index]);
         data.accounts[index] = record;
-        addHistory('Conta atualizada', `${record.nick} · ${customCategory || (rebirthItems ? 'Itens para Rebirth' : `Rebirth ${categoryRebirth}`)}`, 'account');
+        addHistory('Conta atualizada', `${record.nick} · ${customCategory || (rebirthItems ? 'Itens para Rebirth' : `Rebirth ${categoryRebirth}`)}`, 'account', { antes: previous, depois: structuredClone(record) });
       } else {
         data.accounts.push(record);
-        addHistory('Nova conta cadastrada', `${record.nick} · ${customCategory || (rebirthItems ? 'Itens para Rebirth' : `Rebirth ${categoryRebirth}`)}`, 'account');
+        addHistory('Nova conta cadastrada', `${record.nick} · ${customCategory || (rebirthItems ? 'Itens para Rebirth' : `Rebirth ${categoryRebirth}`)}`, 'account', { conta: structuredClone(record) });
       }
       selectedAccountCategory = record.customCategory || null;
       selectedRebirth = selectedAccountCategory ? null : categoryRebirth;
@@ -1477,10 +1665,10 @@ function saveForm(form) {
     const index = data.items.findIndex((item) => item.id === id);
     if (index >= 0) {
       data.items[index] = record;
-      addHistory(`Item atualizado: ${record.name}`, itemHistoryDetail, 'stock');
+      addHistory(`Item atualizado: ${record.name}`, itemHistoryDetail, 'stock', { antes: structuredClone(previous), depois: structuredClone(record) });
     } else {
       data.items.unshift(record);
-      addHistory('Novo item cadastrado', itemHistoryDetail, 'stock');
+      addHistory('Novo item cadastrado', itemHistoryDetail, 'stock', { item: structuredClone(record) });
     }
   }
   modal = null;
@@ -1562,6 +1750,9 @@ async function importSpreadsheet(file) {
     if (!rows.length) throw new Error('A primeira aba está vazia.');
     let imported = 0;
     let skipped = 0;
+    const createdAccounts = [];
+    const relatedAccounts = new Map();
+    const importedItems = [];
     for (const raw of rows) {
       const row = Object.fromEntries(Object.entries(raw).map(([key, value]) => [normalizeHeader(key), value]));
       const name = String(row.item ?? row.nome ?? row['nome do item'] ?? row.produto ?? '').trim();
@@ -1575,11 +1766,13 @@ async function importSpreadsheet(file) {
         const rebirth = Number(row.rebirth) || 0;
         account = { id: makeId(), name: accountName, nick: accountName, email: '', password: '', game: String(row.jogo ?? row.game ?? 'Não informado').trim() || 'Não informado', categoryRebirth: Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : null, rebirth, note: 'Criada durante importação' };
         data.accounts.push(account);
+        createdAccounts.push(account);
       }
+      relatedAccounts.set(account.id, account);
       const quantity = Math.max(0, Number(row.quantidade ?? row.quantity ?? row.estoque ?? 1) || 0);
       const minStock = Math.max(0, Number(row['estoque minimo'] ?? row['min stock'] ?? row.reposicao ?? 1) || 0);
       const rawStatus = normalizeHeader(row.status ?? '');
-      data.items.push({
+      const importedItem = {
         id: makeId(),
         name,
         category: String(row.categoria ?? row.category ?? 'Outro').trim() || 'Outro',
@@ -1588,11 +1781,19 @@ async function importSpreadsheet(file) {
         quantity,
         minStock,
         status: rawStatus.includes('anunciado') && !rawStatus.includes('nao') ? 'listed' : 'unlisted',
-      });
+      };
+      data.items.push(importedItem);
+      importedItems.push(importedItem);
       imported += 1;
     }
     if (!imported) throw new Error('Nenhuma linha válida. Informe uma coluna Nome ou Item.');
-    addHistory('Planilha importada', `${imported} item(ns) · ${file.name}${skipped ? ` · ${skipped} linha(s) ignorada(s)` : ''}`, 'stock');
+    addHistory('Planilha importada', `${imported} item(ns) · ${file.name}${skipped ? ` · ${skipped} linha(s) ignorada(s)` : ''}`, 'stock', {
+      arquivo: file.name,
+      contasCriadas: structuredClone(createdAccounts),
+      contasRelacionadas: structuredClone([...relatedAccounts.values()]),
+      itensImportados: structuredClone(importedItems),
+      linhasIgnoradas: skipped,
+    });
     persist();
     page = 'items';
     searchTerm = '';
@@ -1655,6 +1856,8 @@ document.querySelector('#app').addEventListener('click', (event) => {
       return;
     }
     data.accountCategories.push(category);
+    data.accountCategoryOrder.push(category);
+    addHistory('Categoria criada', category, 'account', { categoria: category, ordem: structuredClone(data.accountCategoryOrder) });
     if (isRebirthItemsCategory(category)) page = 'items-rebirth';
     persist();
     render();
@@ -1665,8 +1868,16 @@ document.querySelector('#app').addEventListener('click', (event) => {
     const category = target.dataset.deleteAccountCategory;
     const linkedAccounts = data.accounts.filter((account) => account.customCategory === category);
     if (!window.confirm(`Remover a categoria “${category}”?${linkedAccounts.length ? ` ${linkedAccounts.length} conta(s) ficarão sem categoria personalizada.` : ''}`)) return;
+    const previousOrder = structuredClone(data.accountCategoryOrder);
     data.accountCategories = data.accountCategories.filter((entry) => entry !== category);
+    data.accountCategoryOrder = data.accountCategoryOrder.filter((entry) => entry !== category);
     data.accounts = data.accounts.map((account) => account.customCategory === category ? { ...account, customCategory: '' } : account);
+    addHistory('Categoria removida', `${category} · ${linkedAccounts.length} conta(s) atualizada(s)`, 'account', {
+      categoria: category,
+      contas: structuredClone(linkedAccounts),
+      ordemAntes: previousOrder,
+      ordemDepois: structuredClone(data.accountCategoryOrder),
+    });
     if (selectedAccountCategory === category) selectedAccountCategory = null;
     persist();
     render();
@@ -1678,6 +1889,17 @@ document.querySelector('#app').addEventListener('click', (event) => {
     selectedAccountCategory = target.dataset.openAccountCategory;
     selectedRebirth = null;
     render();
+    return;
+  }
+  if (target.hasAttribute('data-move-account-category')) {
+    const category = target.dataset.moveAccountCategory;
+    const direction = Number(target.dataset.categoryDirection);
+    const previousOrder = structuredClone(data.accountCategoryOrder);
+    if (moveAccountCategory(category, direction)) {
+      addHistory('Ordem das categorias alterada', `${category} movida ${direction < 0 ? 'para cima' : 'para baixo'}`, 'account', { ordemAntes: previousOrder, ordemDepois: structuredClone(data.accountCategoryOrder) });
+      persist();
+      render();
+    }
     return;
   }
   if (target.hasAttribute('data-add-account-entry')) {
@@ -1743,6 +1965,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
   }
   if (target.dataset.editAccount) return openModal('account', target.dataset.editAccount);
   if (target.dataset.editItem) return openModal('item', target.dataset.editItem);
+  if (target.dataset.moveItem) return openModal('move-item', target.dataset.moveItem);
   if (target.dataset.deleteAccount) return deleteRecord('account', target.dataset.deleteAccount);
   if (target.dataset.deleteItemAccount) return deleteRecord('item-account', target.dataset.deleteItemAccount);
   if (target.dataset.deleteItem) return deleteRecord('item', target.dataset.deleteItem);
@@ -1778,7 +2001,9 @@ document.querySelector('#app').addEventListener('click', (event) => {
   if (target.dataset.adjustRebirthUnits && target.dataset.accountId) {
     const account = data.accounts.find((record) => record.id === target.dataset.accountId);
     if (!account) return;
+    const before = structuredClone(account);
     account.rebirthUnits = Math.max(0, Math.min(10, (Number(account.rebirthUnits) || 0) + Number(target.dataset.adjustRebirthUnits)));
+    addHistory('Unidades de Rebirth atualizadas', `${account.nick} · ${rebirthAccountUnitCount(account)} unidades`, 'account', { antes: before, depois: structuredClone(account) });
     persist();
     render();
     return;
@@ -1786,6 +2011,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
   if (target.dataset.itemPublicationStatus && target.dataset.itemId) {
     const item = data.items.find((record) => record.id === target.dataset.itemId);
     if (!item) return;
+    const before = structuredClone(item);
     const option = publicationOptions.find((entry) => entry.value === target.dataset.itemPublicationStatus);
     if (!option) return;
     item.publicationStatus = item.publicationStatus === option.value ? '' : option.value;
@@ -1793,6 +2019,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
       item.publicationStatus ? `Status de publicação atualizado: ${item.name}` : `Status de publicação removido: ${item.name}`,
       item.publicationStatus ? option.label : 'Sem plataforma marcada',
       'listed',
+      { antes: before, depois: structuredClone(item) },
     );
     persist();
     render();
@@ -1801,6 +2028,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
   if (target.dataset.publicationStatus && target.dataset.accountId) {
     const account = data.accounts.find((record) => record.id === target.dataset.accountId);
     if (!account) return;
+    const before = structuredClone(account);
     const option = publicationOptions.find((entry) => entry.value === target.dataset.publicationStatus);
     if (!option) return;
     account.publicationStatus = account.publicationStatus === option.value ? '' : option.value;
@@ -1808,6 +2036,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
       account.publicationStatus ? `Status de publicação atualizado: ${account.nick}` : `Status de publicação removido: ${account.nick}`,
       account.publicationStatus ? option.label : 'Sem plataforma marcada',
       'account',
+      { antes: before, depois: structuredClone(account) },
     );
     persist();
     render();
@@ -1837,6 +2066,11 @@ document.querySelector('#app').addEventListener('click', (event) => {
 });
 
 document.querySelector('#app').addEventListener('submit', (event) => {
+  if (event.target.matches('#move-item-form')) {
+    event.preventDefault();
+    moveItemToAccount(event.target.dataset.moveItemId, event.target.elements.destination.value);
+    return;
+  }
   if (event.target.matches('#auth-form')) {
     event.preventDefault();
     const form = event.target;
@@ -1925,6 +2159,40 @@ document.querySelector('#app').addEventListener('input', (event) => {
 });
 
 document.querySelector('#app').addEventListener('change', (event) => {
+  if (event.target.dataset.profitTitle !== undefined) {
+    const panelIndex = Number(event.target.dataset.profitTitle);
+    const before = JSON.parse(event.target.dataset.originalProfitPanel ?? 'null');
+    const panel = data.profitPanels[panelIndex];
+    if (panel && before && before.title !== panel.title) {
+      addHistory('Título do painel de lucro atualizado', `Painel ${panelIndex + 1}`, 'stock', { antes: before, depois: structuredClone(panel) });
+      persist();
+    }
+    return;
+  }
+  if (event.target.dataset.profitField) {
+    const panelIndex = Number(event.target.dataset.profitPanel);
+    const before = JSON.parse(event.target.dataset.originalProfitPanel ?? 'null');
+    const panel = data.profitPanels[panelIndex];
+    if (panel && before && JSON.stringify(before) !== JSON.stringify(panel)) {
+      addHistory('Valores do painel de lucro atualizados', `Painel ${panelIndex + 1} · Rebirth ${panel.rows[Number(event.target.dataset.profitRow)]?.rebirth ?? ''}`, 'stock', { antes: before, depois: structuredClone(panel) });
+      persist();
+    }
+    return;
+  }
+  if (event.target.dataset.rebirthCardTitle !== undefined) {
+    const account = data.accounts.find((entry) => entry.id === event.target.dataset.rebirthCardTitle);
+    if (account && event.target.dataset.originalValue !== account.cardTitle) {
+      const before = { ...structuredClone(account), cardTitle: event.target.dataset.originalValue ?? '' };
+      addHistory('Título do cartão atualizado', account.nick, 'account', { antes: before, depois: structuredClone(account) });
+      persist();
+    }
+    return;
+  }
+  if (event.target.id === 'rebirth-verification-filter') {
+    rebirthVerificationFilter = event.target.value;
+    render();
+    return;
+  }
   if (event.target.name === 'accountType' && event.target.form.dataset.kind === 'account') {
     const fields = event.target.form.querySelector('[data-account-fields]');
     fields.hidden = !event.target.value;
@@ -1938,6 +2206,15 @@ document.querySelector('#app').addEventListener('change', (event) => {
 });
 
 document.querySelector('#app').addEventListener('focusin', (event) => {
+  if (event.target.dataset.profitTitle !== undefined || event.target.dataset.profitField) {
+    const panelIndex = Number(event.target.dataset.profitPanel ?? event.target.dataset.profitTitle);
+    event.target.dataset.originalProfitPanel = JSON.stringify(data.profitPanels[panelIndex]);
+    return;
+  }
+  if (event.target.dataset.rebirthCardTitle !== undefined) {
+    event.target.dataset.originalValue = event.target.value;
+    return;
+  }
   if (event.target.id === 'brainrot-search') {
     const picker = event.target.closest('[data-brainrot-picker]');
     updateBrainrotPicker(picker, selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value || ''), event.target.value);
