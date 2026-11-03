@@ -28,12 +28,6 @@
   box-shadow: 0 0 0 2px #4388fa22;
 }
 
-.brainrot-catalog-status {
-  color: #74869b;
-  font-size: 8px;
-  line-height: 1.45;
-}
-
 .brainrot-suggestions {
   top: 100%;
 }
@@ -84,6 +78,38 @@
   text-transform: uppercase;
 }
 
+.item-editor-modal {
+  width: min(100%, 650px);
+}
+
+.item-editor-modal .credential-fields-grid,
+.item-editor-modal .item-account-optional-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.item-editor-modal #record-form > label,
+.item-editor-modal .credential-fields-grid > label,
+.item-editor-modal .item-form-grid > label {
+  min-width: 0;
+  justify-self: stretch;
+}
+
+.item-editor-modal #record-form > label {
+  width: 100%;
+}
+
+.item-editor-modal #record-form input:not([type="hidden"]),
+.item-editor-modal #record-form select {
+  height: 43px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.item-editor-modal .item-form-grid > label:not(.modifier-field) {
+  text-align: left;
+}
+
 .modifier-picker {
   position: relative;
   z-index: 1;
@@ -104,7 +130,7 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   min-height: 27px;
   max-width: 100%;
 }
@@ -162,14 +188,14 @@
 }
 
 .modifier-picker > #modifier-search {
-  width: min(100%, 285px);
-  height: 34px;
-  padding: 0 10px;
+  width: min(100%, 356px);
+  height: 43px;
+  padding: 0 12px;
   border: 1px solid #293644;
   border-radius: 6px;
   background: #0c131b;
   color: #e5ebf4;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
 }
 
@@ -184,16 +210,8 @@
   text-transform: uppercase;
 }
 
-.modifier-catalog-status {
-  max-width: min(100%, 420px);
-  color: #74869b;
-  font-size: 8px;
-  line-height: 1.45;
-  text-align: center;
-}
-
 .modifier-suggestions {
-  top: 70px;
+  top: 77px;
   z-index: 22;
   width: min(100%, 380px);
   text-align: left;
@@ -206,7 +224,6 @@
 .modifier-preview-wrap {
   display: grid;
   justify-items: center;
-  gap: 4px;
   width: 100%;
   min-height: 18px;
   text-align: center;
@@ -247,14 +264,6 @@
   background: transparent;
 }
 
-.modifier-calculation {
-  color: #8da2bd;
-  font-size: 8px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  text-transform: uppercase;
-}
-
 .item-income {
   margin-left: 5px;
   color: #8da2bd;
@@ -265,6 +274,11 @@
 
 @media (max-width: 600px) {
   .item-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .item-editor-modal .credential-fields-grid,
+  .item-editor-modal .item-account-optional-fields {
     grid-template-columns: 1fr;
   }
 }
