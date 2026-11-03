@@ -7,6 +7,10 @@
   min-width: 0;
 }
 
+.brainrot-picker:focus-within {
+  z-index: 21;
+}
+
 .brainrot-picker > #brainrot-search {
   width: 100%;
   height: 34px;
@@ -32,6 +36,20 @@
 
 .brainrot-suggestions {
   top: 100%;
+}
+
+.brainrot-suggestions .effect-suggestion {
+  appearance: none;
+  background: transparent;
+  color: #cbd5e2;
+  cursor: pointer;
+  font: inherit;
+}
+
+.brainrot-suggestions .effect-suggestion:hover,
+.brainrot-suggestions .effect-suggestion:focus {
+  background: #1b2a3a;
+  color: #fff;
 }
 
 .item-income {

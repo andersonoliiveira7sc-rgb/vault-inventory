@@ -611,9 +611,9 @@ function selectedMutationsFromValue(value = '') {
 function renderBrainrotPicker(selected, initialName = '') {
   const item = selected && typeof selected === 'object' ? selected : null;
   return `<div class="brainrot-picker" data-brainrot-picker>
-    <input id="brainrot-search" name="brainrotSearch" type="search" required autocomplete="off" placeholder="Pesquisar Brainrot..." aria-label="Pesquisar Brainrot" value="${escapeHtml(item?.name ?? initialName)}">
+    <input id="brainrot-search" name="brainrotSearch" type="search" required autocomplete="off" placeholder="Pesquisar Brainrot..." aria-label="Pesquisar Brainrot" aria-controls="brainrot-suggestions" aria-expanded="false" value="${escapeHtml(item?.name ?? initialName)}">
     <div class="brainrot-catalog-status" role="status">${escapeHtml(brainrotPickerStatusText())}</div>
-    <div class="effect-suggestions brainrot-suggestions" role="listbox" hidden></div>
+    <div id="brainrot-suggestions" class="effect-suggestions brainrot-suggestions" role="listbox" hidden></div>
     <input name="brainrot" type="hidden" value="${escapeHtml(JSON.stringify(item))}">
   </div>`;
 }
@@ -640,7 +640,17 @@ function updateBrainrotPicker(picker, selected = null, query = '') {
     suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(normalizedQuery ? 'Nenhum Brainrot encontrado.' : 'Digite para pesquisar Brainrots.')}</div>`;
     suggestions.hidden = !normalizedQuery;
   }
+  picker.querySelector('#brainrot-search').setAttribute('aria-expanded', String(!suggestions.hidden));
   picker.querySelector('.brainrot-catalog-status').textContent = brainrotPickerStatusText();
+}
+
+function selectBrainrot(picker, id) {
+  const selected = brainrotCatalog.find((entry) => entry.id === id);
+  if (!selected) return;
+  picker.querySelector('input[name="brainrot"]').value = JSON.stringify(selected);
+  picker.closest('form').querySelector('input[name="brainrotIncome"]').value = String(selected.income ?? '');
+  picker.querySelector('#brainrot-search').value = selected.name;
+  updateBrainrotPicker(picker, selected, '');
 }
 
 function renderMutationPicker(selected = []) {
@@ -1498,13 +1508,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
   }
   if (target.dataset.selectBrainrot) {
     const picker = target.closest('[data-brainrot-picker]');
-    const selected = brainrotCatalog.find((entry) => entry.id === target.dataset.selectBrainrot) ?? null;
-    if (selected) {
-      picker.querySelector('input[name="brainrot"]').value = JSON.stringify(selected);
-      picker.querySelector('input[name="brainrotIncome"]').value = String(selected.income ?? '');
-      picker.querySelector('#brainrot-search').value = selected.name;
-      updateBrainrotPicker(picker, selected, '');
-    }
+    selectBrainrot(picker, target.dataset.selectBrainrot);
     return;
   }
   if (target.dataset.selectMutation) {
@@ -1776,14 +1780,37 @@ document.querySelector('#app').addEventListener('error', (event) => {
   event.target.parentElement.querySelector('.effect-icon-unavailable')?.removeAttribute('hidden');
 }, true);
 
+document.querySelector('#app').addEventListener('pointerdown', (event) => {
+  if (event.target.closest('.brainrot-suggestions [data-select-brainrot]')) event.preventDefault();
+});
+
 document.querySelector('#app').addEventListener('keydown', (event) => {
   if (event.target.id === 'effect-search' && event.key === 'Enter') {
     event.preventDefault();
     event.target.closest('.effect-picker').querySelector('.effect-suggestions [data-select-effect]')?.click();
   }
-  if (event.target.id === 'brainrot-search' && event.key === 'Enter') {
-    event.preventDefault();
-    event.target.closest('[data-brainrot-picker]').querySelector('.brainrot-suggestions [data-select-brainrot]')?.click();
+  if (event.target.id === 'brainrot-search') {
+    const picker = event.target.closest('[data-brainrot-picker]');
+    const suggestions = picker.querySelector('.brainrot-suggestions');
+    if (event.key === 'Enter' && !suggestions.hidden) {
+      const option = suggestions.querySelector('[data-select-brainrot]');
+      if (option) {
+        event.preventDefault();
+        selectBrainrot(picker, option.dataset.selectBrainrot);
+      }
+    }
+    if (event.key === 'ArrowDown' && !suggestions.hidden) {
+      const option = suggestions.querySelector('[data-select-brainrot]');
+      if (option) {
+        event.preventDefault();
+        option.focus();
+      }
+    }
+    if (event.key === 'Escape' && !suggestions.hidden) {
+      event.preventDefault();
+      suggestions.hidden = true;
+      event.target.setAttribute('aria-expanded', 'false');
+    }
   }
   if (event.target.id === 'mutation-search' && event.key === 'Enter') {
     event.preventDefault();
