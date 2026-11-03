@@ -133,6 +133,8 @@ let effectCatalogSyncStatus = null;
 let effectCatalogLoading = true;
 let effectCatalogLoadError = '';
 let brainrotCatalog = [];
+let brainrotCatalogSyncStatus = null;
+let brainrotCatalogLoadError = '';
 let mutationCatalog = [];
 let currentUser = null;
 let cloudReady = false;
@@ -422,15 +424,27 @@ function itemLabel(item) {
 
 async function loadBrainrotCatalog() {
   try {
-    const response = await fetch('/brainrots.json', { cache: 'no-cache' });
-    if (!response.ok) throw new Error('Não foi possível carregar o catálogo de Brainrots.');
-    const payload = await response.json();
+    let payload = null;
+    const apiResponse = await fetch('/api/brainrots', { headers: { Accept: 'application/json' } });
+    if (apiResponse.ok) payload = await apiResponse.json();
+    if (!Array.isArray(payload?.brainrots)) {
+      const [catalogResponse, statusResponse] = await Promise.all([
+        fetch('/brainrots.json', { cache: 'no-cache' }),
+        fetch('/brainrots-sync-status.json', { cache: 'no-cache' }),
+      ]);
+      if (!catalogResponse.ok) throw new Error('Não foi possível carregar o catálogo de Brainrots.');
+      payload = await catalogResponse.json();
+      if (statusResponse.ok) payload.syncStatus = await statusResponse.json();
+    }
+    if (!Array.isArray(payload.brainrots) || payload.brainrots.length < 100) throw new Error('O catálogo de Brainrots está incompleto.');
     brainrotCatalog = buildBrainrotCatalog(Array.isArray(payload?.brainrots) ? payload.brainrots : []);
+    brainrotCatalogSyncStatus = payload.syncStatus ?? null;
+    brainrotCatalogLoadError = '';
     const picker = document.querySelector('[data-brainrot-picker]');
     if (picker) updateBrainrotPicker(picker, selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value), picker.querySelector('#brainrot-search').value);
   } catch (error) {
     console.warn('Catálogo de Brainrots indisponível.', error);
-    brainrotCatalog = [];
+    brainrotCatalogLoadError = error.message || 'Não foi possível carregar o catálogo de Brainrots.';
   }
 }
 
@@ -598,9 +612,18 @@ function renderBrainrotPicker(selected, initialName = '') {
   const item = selected && typeof selected === 'object' ? selected : null;
   return `<div class="brainrot-picker" data-brainrot-picker>
     <input id="brainrot-search" name="brainrotSearch" type="search" required autocomplete="off" placeholder="Pesquisar Brainrot..." aria-label="Pesquisar Brainrot" value="${escapeHtml(item?.name ?? initialName)}">
+    <div class="brainrot-catalog-status" role="status">${escapeHtml(brainrotPickerStatusText())}</div>
     <div class="effect-suggestions brainrot-suggestions" role="listbox" hidden></div>
     <input name="brainrot" type="hidden" value="${escapeHtml(JSON.stringify(item))}">
   </div>`;
+}
+
+function brainrotPickerStatusText() {
+  if (!brainrotCatalog.length) return brainrotCatalogLoadError || 'Carregando catálogo de Brainrots…';
+  const lastSuccess = brainrotCatalogSyncStatus?.lastSuccessAt;
+  const formatted = lastSuccess ? new Date(lastSuccess).toLocaleString('pt-BR') : 'data não informada';
+  if (brainrotCatalogSyncStatus?.status === 'error') return `Falha na última sincronização; catálogo anterior de ${formatted} · ${brainrotCatalog.length} Brainrots.`;
+  return `Catálogo sincronizado em ${formatted} · ${brainrotCatalog.length} Brainrots.`;
 }
 
 function updateBrainrotPicker(picker, selected = null, query = '') {
@@ -608,7 +631,7 @@ function updateBrainrotPicker(picker, selected = null, query = '') {
   const current = selected || selectedBrainrotFromValue(picker.querySelector('input[name="brainrot"]').value || '');
   const matches = brainrotCatalog.filter((entry) => (
     !current || entry.id !== current.id
-  ) && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, entry.rarity].join(' ')).includes(normalizedQuery))).slice(0, 8);
+  ) && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, entry.rarity, ...(entry.categories ?? [])].join(' ')).includes(normalizedQuery))).slice(0, 8);
   const suggestions = picker.querySelector('.brainrot-suggestions');
   if (matches.length) {
     suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-brainrot="${escapeHtml(entry.id)}"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || entry.rarity || 'Categoria não informada')} · ${escapeHtml(entry.income ? entry.incomeRaw || `${entry.income}` : 'Income não informado')}</small></span></button>`).join('');
@@ -617,6 +640,7 @@ function updateBrainrotPicker(picker, selected = null, query = '') {
     suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(normalizedQuery ? 'Nenhum Brainrot encontrado.' : 'Digite para pesquisar Brainrots.')}</div>`;
     suggestions.hidden = !normalizedQuery;
   }
+  picker.querySelector('.brainrot-catalog-status').textContent = brainrotPickerStatusText();
 }
 
 function renderMutationPicker(selected = []) {

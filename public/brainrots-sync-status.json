@@ -1,0 +1,146 @@
+{
+  "lastAttemptAt": "2026-11-03T02:25:48.032Z",
+  "lastSuccessAt": "2026-11-03T02:25:48.032Z",
+  "status": "success",
+  "brainrotCount": 610,
+  "categoryCount": 9,
+  "missingIncomeCount": 32,
+  "missingIncome": [
+    {
+      "id": "brainrot:1013",
+      "name": "Admin Lucky Block"
+    },
+    {
+      "id": "brainrot:4562",
+      "name": "Bambu Bambu Sahur"
+    },
+    {
+      "id": "brainrot:27300",
+      "name": "Bee Lucky Block"
+    },
+    {
+      "id": "brainrot:530",
+      "name": "Brainrot God Lucky Block"
+    },
+    {
+      "id": "brainrot:15401",
+      "name": "Cigno Fulgoro"
+    },
+    {
+      "id": "brainrot:13671",
+      "name": "Cupid Hotspot"
+    },
+    {
+      "id": "brainrot:10125",
+      "name": "Dragon Gingerini"
+    },
+    {
+      "id": "brainrot:16866",
+      "name": "Egg Lucky Block"
+    },
+    {
+      "id": "brainrot:16478",
+      "name": "Eid Eid Eid Sahur"
+    },
+    {
+      "id": "brainrot:2156",
+      "name": "Extinct Ballerina"
+    },
+    {
+      "id": "brainrot:10339",
+      "name": "Festive Lucky Block"
+    },
+    {
+      "id": "brainrot:20924",
+      "name": "Flappin Clover"
+    },
+    {
+      "id": "brainrot:371",
+      "name": "Frigo Camelo"
+    },
+    {
+      "id": "brainrot:13234",
+      "name": "Heart Lucky Block"
+    },
+    {
+      "id": "brainrot:11167",
+      "name": "Ice Dragon"
+    },
+    {
+      "id": "brainrot:13675",
+      "name": "Karkerheart Luvkur"
+    },
+    {
+      "id": "brainrot:12496",
+      "name": "Ketupat Bros"
+    },
+    {
+      "id": "brainrot:23055",
+      "name": "Kraken"
+    },
+    {
+      "id": "brainrot:15937",
+      "name": "Leprechaun Lucky Block"
+    },
+    {
+      "id": "brainrot:1112",
+      "name": "Los Bombinitos"
+    },
+    {
+      "id": "brainrot:7405",
+      "name": "Los Gattitos"
+    },
+    {
+      "id": "brainrot:3341",
+      "name": "Los Lucky Blocks"
+    },
+    {
+      "id": "brainrot:4382",
+      "name": "Los Taco Blocks"
+    },
+    {
+      "id": "brainrot:31189",
+      "name": "Los Treaters"
+    },
+    {
+      "id": "brainrot:514",
+      "name": "Mythic Lucky Block"
+    },
+    {
+      "id": "brainrot:22878",
+      "name": "Octo Lucky Block"
+    },
+    {
+      "id": "brainrot:26981",
+      "name": "Pipi Watermelon"
+    },
+    {
+      "id": "brainrot:20916",
+      "name": "Rainbow and Gold"
+    },
+    {
+      "id": "brainrot:31791",
+      "name": "Skull Lucky Block"
+    },
+    {
+      "id": "brainrot:1964",
+      "name": "Smurf Cat"
+    },
+    {
+      "id": "brainrot:4614",
+      "name": "Spooky Lucky Block"
+    },
+    {
+      "id": "brainrot:786",
+      "name": "Tipi Topi Taco"
+    }
+  ],
+  "missingIconCount": 1,
+  "missingIcons": [
+    {
+      "id": "brainrot:2364",
+      "name": "Tacorita Bicicleta"
+    }
+  ],
+  "error": null
+}

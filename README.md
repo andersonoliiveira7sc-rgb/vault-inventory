@@ -7,6 +7,8 @@ Aplicação web para organizar contas de jogos, itens, estoque, anúncios e hist
 - `index.html`: entrada da aplicação.
 - `src/main.js`: telas, interações, persistência local e importação de planilhas.
 - `src/style.css`: identidade visual escura e layout responsivo.
+- `scripts/sync-brainrots.js`: sincronização dos Brainrots e incomes da wiki.
+- `public/brainrots.json`: catálogo local usado pela pesquisa de Brainrots.
 - `package.json`: scripts e dependências do projeto.
 
 ## Executar no computador
@@ -28,7 +30,7 @@ Cadastre cada conta escolhendo um Rebirth de 10 a 19 e informe nick, senha, e-ma
 
 ## Cadastro de itens
 
-O cadastro de itens funciona independentemente da aba **Contas**. Selecione o Rebirth, informe o nick e a senha da conta diretamente, o e-mail e a observação opcionais e, em seguida, pesquise e selecione o Brainrot. Ao selecionar um resultado, o campo **Income base / s** é preenchido automaticamente e pode ser ajustado. Também é possível informar manualmente um nome e seu income caso o Brainrot não esteja no catálogo. Adicione efeitos e mutações usando os respectivos campos de pesquisa; o income exibido no item considera os multiplicadores selecionados. Os itens são agrupados pelo nick; o cartão mostra os dados da conta e o espaço restante, calculado a partir da capacidade do Rebirth (19 espaços no Rebirth 10 até 28 no Rebirth 19), e o botão **Expandir** revela os itens. Cada item cadastrado ocupa um espaço. Em cada item, marque 🔵 para GGMAX, 🟡 para Eldorado ou ⚪ para ambas as plataformas; a faixa lateral acompanha a cor selecionada. Clique novamente na cor selecionada para removê-la. Use **Adicionar item** no cartão da conta para cadastrar outro item com os dados da conta já preenchidos. A senha permanece oculta até usar **Mostrar**.
+O cadastro de itens funciona independentemente da aba **Contas**. Selecione o Rebirth, informe o nick e a senha da conta diretamente, o e-mail e a observação opcionais e, em seguida, pesquise e selecione o Brainrot. A pesquisa usa o catálogo completo da wiki, sincronizado automaticamente a cada 12 horas; para executar a atualização manualmente, rode `node scripts/sync-brainrots.js`. Ao selecionar um resultado, o campo **Income base / s** é preenchido automaticamente e pode ser ajustado. Brainrots sem income publicado na wiki podem ser encontrados e receber um income manual. Adicione efeitos e mutações usando os respectivos campos de pesquisa; o income exibido no item considera os multiplicadores selecionados. Os itens são agrupados pelo nick; o cartão mostra os dados da conta e o espaço restante, calculado a partir da capacidade do Rebirth (19 espaços no Rebirth 10 até 28 no Rebirth 19), e o botão **Expandir** revela os itens. Cada item cadastrado ocupa um espaço. Em cada item, marque 🔵 para GGMAX, 🟡 para Eldorado ou ⚪ para ambas as plataformas; a faixa lateral acompanha a cor selecionada. Clique novamente na cor selecionada para removê-la. Use **Adicionar item** no cartão da conta para cadastrar outro item com os dados da conta já preenchidos. A senha permanece oculta até usar **Mostrar**.
 
 ## Dados e privacidade
 

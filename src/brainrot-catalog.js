@@ -28,14 +28,19 @@ export function buildBrainrotCatalog(entries = []) {
   return Array.isArray(entries)
     ? entries.map((entry) => ({
       id: String(entry.id ?? entry.name ?? '').trim() || `brainrot:${Math.random().toString(16).slice(2)}`,
+      externalId: entry.externalId ?? null,
       name: String(entry.name ?? 'Sem nome').trim(),
       category: String(entry.category ?? 'Sem categoria').trim() || 'Sem categoria',
-      income: Number.isFinite(Number(entry.income)) ? Number(entry.income) : parseIncomeValue(entry.incomeRaw ?? entry.baseIncome ?? entry.income ?? ''),
+      categories: Array.isArray(entry.categories) ? entry.categories.map(String) : [String(entry.category ?? 'Sem categoria')],
+      income: entry.income !== null && entry.income !== undefined && entry.income !== '' && Number.isFinite(Number(entry.income))
+        ? Number(entry.income)
+        : parseIncomeValue(entry.incomeRaw ?? entry.baseIncome ?? ''),
       incomeRaw: String(entry.incomeRaw ?? entry.baseIncome ?? entry.income ?? '').trim() || '',
       imageUrl: typeof entry.imageUrl === 'string' ? entry.imageUrl : '',
       sourceUrl: typeof entry.sourceUrl === 'string' ? entry.sourceUrl : '',
       sourcePage: typeof entry.sourcePage === 'string' ? entry.sourcePage : '',
       rarity: String(entry.rarity ?? entry.category ?? '').trim() || 'Sem categoria',
+      availability: typeof entry.availability === 'string' ? entry.availability : '',
       available: entry.available !== false,
       syncedAt: entry.syncedAt ?? new Date().toISOString(),
     })).filter((entry) => entry.name)
