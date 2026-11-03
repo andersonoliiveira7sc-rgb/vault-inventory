@@ -2,6 +2,7 @@ import readXlsxFile from 'read-excel-file/browser';
 import { createClient } from '@supabase/supabase-js';
 import { buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, normalizeCatalogText } from './brainrot-catalog.js';
 import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection } from './effects.js';
+import { buildRegistrationTimeMap, registrationTimestamp, sortByRegistration } from './registration-order.js';
 import './style.css';
 import './brainrot-picker.css';
 import './inventory-enhancements.css';
@@ -130,6 +131,16 @@ function loadData() {
 }
 
 let data = loadData();
+let cachedRegistrationHistory = null;
+let cachedRegistrationTimes = new Map();
+function registrationTimes() {
+  if (cachedRegistrationHistory !== data.history) {
+    cachedRegistrationHistory = data.history;
+    cachedRegistrationTimes = buildRegistrationTimeMap([...data.accounts, ...data.items, ...data.itemAccounts], data.history);
+  }
+  return cachedRegistrationTimes;
+}
+
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const supabase = supabaseUrl && supabasePublishableKey ? createClient(supabaseUrl, supabasePublishableKey) : null;
@@ -756,17 +767,6 @@ function dashboardStockItems() {
   });
 }
 
-function itemSortValue(item) {
-  const income = Number(item.brainrotIncome ?? item.brainrot?.income);
-  if (Number.isFinite(income) && income > 0) return income;
-  const value = String(item.value ?? '').trim() || String(item.name ?? '').match(/\[\s*([\d.,]+\s*[kmbt]?)\s*\]/i)?.[1] || '';
-  const match = value.match(/([\d.,]+)\s*([kmbt])?/i);
-  if (!match) return 0;
-  const amount = Number(match[1].replace(',', '.'));
-  const multiplier = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[match[2]?.toLowerCase()] ?? 1;
-  return Number.isFinite(amount) ? amount * multiplier : 0;
-}
-
 function statusBadge(item) {
   const status = itemStatus(item);
   const labels = { listed: 'Anunciado', unlisted: 'Não anunciado', restock: 'Repor estoque' };
@@ -797,6 +797,7 @@ function randomString(alphabet, length) {
 }
 
 function addHistory(text, detail, type = 'stock', snapshot = undefined) {
+  cachedRegistrationHistory = null;
   data.history.unshift({
     id: makeId(),
     text,
@@ -809,14 +810,14 @@ function addHistory(text, detail, type = 'stock', snapshot = undefined) {
 
 function filteredItems() {
   const query = normalizeSearchText(searchTerm);
-  if (!query) return data.items;
-  return data.items.filter((item) => {
+  const items = query ? data.items.filter((item) => {
     const account = accountFor(item);
     const value = String(item.value ?? '').trim();
     const effectText = effectsForItem(item, effectCatalog).flatMap((effect) => [effect.name, ...effect.categories]).join(' ');
     const searchableText = [item.name, value ? `[${value}]` : '', effectText, item.accountNick, item.accountEmail, item.accountNote, account?.name, account?.email, account?.game, rebirthLabel(account ?? {})].join(' ');
     return normalizeSearchText(searchableText).includes(query);
-  });
+  }) : data.items;
+  return sortByRegistration(items, registrationTimes(), 'oldest-first');
 }
 
 function normalizeSearchText(value) {
@@ -918,12 +919,12 @@ function renderSearchItem(item) {
 
 function renderSearchResults() {
   const query = normalizeSearchText(searchTerm);
-  const accounts = data.accounts.filter((account) => accountMatchesSearch(account, query));
-  const items = data.items.filter((item) => {
+  const accounts = sortByRegistration(data.accounts.filter((account) => accountMatchesSearch(account, query)), registrationTimes());
+  const items = sortByRegistration(data.items.filter((item) => {
     const account = accountFor(item);
     const effectText = effectsForItem(item, effectCatalog).flatMap((effect) => [effect.name, ...effect.categories]);
     return normalizeSearchText([...Object.values(item), ...Object.values(account ?? {}), ...effectText].join(' ')).includes(query);
-  });
+  }), registrationTimes());
   const empty = '<div class="empty-state"><strong>Nenhum cadastro encontrado</strong><span>Confira o texto digitado ou tente outro termo.</span></div>';
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> BUSCA GLOBAL</div><h1>Resultados da busca</h1><p>Resultados para “${escapeHtml(searchTerm)}” em contas e itens cadastrados.</p></div></section><section class="panel search-results-panel"><div class="panel-heading"><div><h2>Contas</h2><p>${accounts.length} resultado(s)</p></div></div>${accounts.length ? `<section class="account-grid">${accounts.map((account) => renderManagedAccountCard(account, isRebirthItemsAccount(account))).join('')}</section>` : empty}</section><section class="panel search-results-panel"><div class="panel-heading"><div><h2>Itens</h2><p>${items.length} resultado(s)</p></div></div>${items.length ? `<ul class="item-account-items search-item-results">${items.map(renderSearchItem).join('')}</ul>` : empty}</section>`;
 }
@@ -945,11 +946,11 @@ function renderDashboard() {
   const totalUnits = coloredStockItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
   const restock = data.items.filter((item) => itemStatus(item) === 'restock').length;
   const ggmaxProfit = panelProfitSummary(1);
-  const visible = filteredItems().slice(0, 5);
-  const rebirthAccounts = data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && rebirthOptions.some((option) => Number(account.categoryRebirth) === option.value));
+  const visible = sortByRegistration(filteredItems(), registrationTimes(), 'newest-first').slice(0, 5);
+  const rebirthAccounts = sortByRegistration(data.accounts.filter((account) => !account.customCategory && !isRebirthItemsAccount(account) && rebirthOptions.some((option) => Number(account.categoryRebirth) === option.value)), registrationTimes());
   const rebirthCounts = rebirthOptions.map((option) => ({ rebirth: option.value, count: rebirthAccounts.filter((account) => Number(account.categoryRebirth) === option.value).length }));
   const maxCount = Math.max(1, ...rebirthCounts.map((entry) => entry.count));
-  const rebirthBrainrotAccounts = data.accounts.filter(isRebirthItemsAccount);
+  const rebirthBrainrotAccounts = sortByRegistration(data.accounts.filter(isRebirthItemsAccount), registrationTimes());
   return `<section class="welcome-row"><div><h1>Visão Geral</h1></div></section>
     <section class="stats-grid">
       <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">${icon('users')}</span><span class="stat-caption">CONTAS</span></div><div class="stat-value">${rebirthAccounts.length}<span class="stat-unit"> contas</span></div><div class="stat-foot"><span class="positive">●</span> organizadas por Rebirth</div></article>
@@ -1151,12 +1152,12 @@ async function refreshUsdBrlRate() {
 function renderAccounts() {
   const query = searchTerm.trim().toLocaleLowerCase('pt-BR');
   const matchesQuery = (account) => [account.nick, account.email, account.note, account.customCategory, rebirthLabel(account)].some((value) => String(value ?? '').toLocaleLowerCase('pt-BR').includes(query));
-  const accounts = data.accounts.filter(matchesQuery).filter((account) => ['accounts-items', 'items-rebirth'].includes(page) || (!account.customCategory && !isRebirthItemsAccount(account)));
-  const groupedAccounts = selectedAccountCategory !== null
+  const accounts = sortByRegistration(data.accounts.filter(matchesQuery).filter((account) => ['accounts-items', 'items-rebirth'].includes(page) || (!account.customCategory && !isRebirthItemsAccount(account))), registrationTimes());
+  const groupedAccounts = sortByRegistration(selectedAccountCategory !== null
     ? accounts.filter((account) => account.customCategory === selectedAccountCategory)
     : selectedRebirth === 'legacy'
       ? accounts.filter((account) => !account.customCategory && !rebirthOptions.some((option) => option.value === Number(account.categoryRebirth)))
-      : accounts.filter((account) => Number(account.categoryRebirth) === Number(selectedRebirth));
+      : accounts.filter((account) => Number(account.categoryRebirth) === Number(selectedRebirth)), registrationTimes());
   const accountTitle = selectedAccountCategory ?? (selectedRebirth === 'legacy'
     ? 'Contas anteriores'
     : rebirthOptions.find((option) => option.value === Number(selectedRebirth))?.label);
@@ -1175,11 +1176,11 @@ function renderAccounts() {
   }).join('');
   const categoryManager = `<section class="custom-category-manager"><div><h2>Categorias personalizadas</h2><p>Crie grupos adicionais sem alterar os Rebirths.</p></div><div class="custom-category-create"><label for="new-account-category">Nova categoria</label><div><input id="new-account-category" type="text" placeholder="Ex.: Contas especiais"><button type="button" class="secondary-button" data-add-account-category>${icon('plus')} Criar categoria</button></div></div></section>`;
   if (page === 'accounts-items' || page === 'items-rebirth') {
-    const customAccounts = accounts
+    const customAccounts = sortByRegistration(accounts
       .filter((account) => page === 'items-rebirth' ? isRebirthItemsAccount(account) : account.customCategory && !isRebirthItemsAccount(account))
       .filter((account) => page !== 'items-rebirth'
         || rebirthVerificationFilter === 'all'
-        || (rebirthVerificationFilter === 'verified' ? rebirthAccountUnitCount(account) === 10 : rebirthAccountUnitCount(account) < 10));
+        || (rebirthVerificationFilter === 'verified' ? rebirthAccountUnitCount(account) === 10 : rebirthAccountUnitCount(account) < 10)), registrationTimes());
     const grouped = selectedAccountCategory ? customAccounts.filter((account) => account.customCategory === selectedAccountCategory) : [];
     const pageTitle = page === 'items-rebirth' ? 'Brainrots Para Rebirth' : 'Contas com Itens';
     const verificationFilter = page === 'items-rebirth'
@@ -1252,7 +1253,7 @@ function renderItemAccountGroup(key, group) {
   const unpublishedCount = `<div class="item-account-unpublished"><strong>${unpublishedItems}</strong><span>${unpublishedItems === 1 ? 'item' : 'itens'} fora de an&uacute;ncio</span></div>`;
   const email = group.email ? `<div class="item-account-meta"><span>E-mail</span><strong>${escapeHtml(group.email)}</strong></div>` : '';
   const note = group.note ? `<div class="item-account-meta"><span>Observa&ccedil;&atilde;o</span><strong>${escapeHtml(group.note)}</strong></div>` : '';
-  const rows = expanded ? `<ul class="item-account-items">${[...group.items].sort((left, right) => itemSortValue(right) - itemSortValue(left) || left.name.localeCompare(right.name, 'pt-BR')).map(renderItemRow).join('')}</ul>` : '';
+  const rows = expanded ? `<ul class="item-account-items">${sortByRegistration(group.items, registrationTimes()).map(renderItemRow).join('')}</ul>` : '';
   const rebirth = rebirthOptions.find((option) => option.value === Number(group.categoryRebirth));
   const rebirthLabel = group.customCategory || rebirth?.label || 'Rebirth n\u00e3o informado';
   const deleteButton = `<button type="button" class="icon-button item-account-delete-button" data-delete-item-account="${escapeHtml(group.itemAccountId ?? key)}" aria-label="Excluir conta" title="Excluir conta e itens">${icon('trash')}</button>`;
@@ -1273,20 +1274,21 @@ function renderItems() {
   for (const account of data.itemAccounts) {
     const key = itemAccountGroupKey(account);
     if (activeQuery && !normalizeSearchText([account.nick, account.email, account.note, rebirthLabel(account)].join(' ')).includes(activeQuery)) continue;
-    groups.set(key, { itemAccountId: account.id, nick: account.nick, password: account.password, email: account.email, note: account.note, categoryRebirth: account.categoryRebirth, customCategory: account.customCategory, usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
+    groups.set(key, { itemAccountId: account.id, createdAt: account.createdAt, nick: account.nick, password: account.password, email: account.email, note: account.note, categoryRebirth: account.categoryRebirth, customCategory: account.customCategory, usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
   }
   for (const item of items) {
     const nick = itemAccountNick(item);
     const password = itemAccountPassword(item);
     const categoryRebirth = itemAccountRebirth(item);
     const key = itemAccountGroupKey(item);
-    if (!groups.has(key)) groups.set(key, { itemAccountId: item.itemAccountId ?? null, nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth, customCategory: itemAccountCustomCategory(item), usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
+    if (!groups.has(key)) groups.set(key, { itemAccountId: item.itemAccountId ?? null, createdAt: item.createdAt, nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth, customCategory: itemAccountCustomCategory(item), usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
     const group = groups.get(key);
     group.email ||= itemAccountEmail(item);
     group.note ||= itemAccountNote(item);
     group.items.push(item);
   }
-  const accountCards = [...groups.entries()].sort(([, left], [, right]) => Math.max(0, ...right.items.map(itemSortValue)) - Math.max(0, ...left.items.map(itemSortValue))).map(([key, group]) => renderItemAccountGroup(key, group)).join('');
+  const accountCards = sortByRegistration([...groups.values()], registrationTimes())
+    .map((group) => renderItemAccountGroup(itemAccountGroupKey(group), group)).join('');
   const emptyState = `<div class="empty-state">${icon('box')}<strong>${searchTerm ? 'Nenhum item encontrado' : 'Nenhum item cadastrado'}</strong><span>${searchTerm ? 'Tente outro termo ou limpe a pesquisa.' : 'Cadastre uma conta para organizar seus brainrots.'}</span>${!searchTerm ? `<button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button>` : ''}</div>`;
   return `<section class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> SEUS ITENS</div><h1>Brainrots</h1></div><button class="button button-primary" data-action="add-item">${icon('plus')} Novo item</button></section>
     <section class="panel full-table-panel"><div class="panel-heading"><div><h2>Itens cadastrados</h2><p>${items.length} item(ns) em ${groups.size} conta(s)</p></div></div>
@@ -1451,6 +1453,7 @@ function moveItemToAccount(itemId, destinationToken) {
   if (!destinationAccount) {
     destinationAccount = {
       id: makeId(),
+      createdAt: item.createdAt ?? registrationTimestamp(item, registrationTimes()) ?? Date.now(),
       nick: destination.nick,
       password: destination.password,
       email: destination.email,
@@ -1531,7 +1534,7 @@ function deleteRecord(kind, id) {
       const groupKey = itemAccountGroupKey(item);
       let savedAccount = data.itemAccounts.find((entry) => entry.id === item.itemAccountId || itemAccountGroupKey(entry) === groupKey);
       if (!savedAccount) {
-        savedAccount = { id: makeId(), nick: itemAccountNick(item), password: itemAccountPassword(item), email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth: itemAccountRebirth(item) || null, customCategory: itemAccountCustomCategory(item) };
+        savedAccount = { id: makeId(), createdAt: item.createdAt ?? registrationTimestamp(item, registrationTimes()) ?? Date.now(), nick: itemAccountNick(item), password: itemAccountPassword(item), email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth: itemAccountRebirth(item) || null, customCategory: itemAccountCustomCategory(item) };
         data.itemAccounts.push(savedAccount);
       }
       data.items = data.items.map((entry) => itemAccountGroupKey(entry) === groupKey ? { ...entry, itemAccountId: savedAccount.id } : entry);
@@ -1555,6 +1558,7 @@ function saveForm(form) {
     const categoryRebirth = Number(values.categoryRebirth);
     const record = {
       id: makeId(),
+      createdAt: Date.now(),
       nick,
       password: values.password,
       email: (values.email ?? '').trim(),
@@ -1576,11 +1580,13 @@ function saveForm(form) {
       : Number(String(values.accountType ?? '').slice('rebirth:'.length));
     const rebirth = categoryRebirth ?? 0;
     if (form.dataset.bulk === 'true') {
-      const records = [...form.querySelectorAll('[data-account-entry]')].map((entry) => {
+      const createdAt = Date.now();
+      const records = [...form.querySelectorAll('[data-account-entry]')].map((entry, index) => {
         const field = (name) => entry.querySelector(`[data-account-field="${name}"]`).value.trim();
         const nick = field('nick');
         return {
           id: makeId(),
+          createdAt: createdAt + index,
           name: nick,
           nick,
           password: entry.querySelector('[data-account-field="password"]').value,
@@ -1605,7 +1611,8 @@ function saveForm(form) {
       page = rebirthItems ? 'items-rebirth' : customCategory ? (isRebirthItemsCategory(customCategory) ? 'items-rebirth' : 'accounts-items') : 'accounts';
     } else {
       const nick = values.nick.trim();
-      const record = { ...data.accounts.find((account) => account.id === id), id: id || makeId(), name: nick, nick, password: values.password, email: (values.email ?? '').trim(), categoryRebirth, rebirth, note: (values.note ?? '').trim(), customCategory, rebirthItemsAccount: rebirthItems };
+      const previous = data.accounts.find((account) => account.id === id);
+      const record = { ...previous, id: id || makeId(), createdAt: previous ? registrationTimestamp(previous, registrationTimes()) ?? Date.now() : Date.now(), name: nick, nick, password: values.password, email: (values.email ?? '').trim(), categoryRebirth, rebirth, note: (values.note ?? '').trim(), customCategory, rebirthItemsAccount: rebirthItems };
       const index = data.accounts.findIndex((account) => account.id === id);
       if (index >= 0) {
         const previous = structuredClone(data.accounts[index]);
@@ -1632,6 +1639,7 @@ function saveForm(form) {
     const record = {
       ...previous,
       id: id || makeId(),
+      createdAt: previous ? registrationTimestamp(previous, registrationTimes()) ?? Date.now() : Date.now(),
       name: brainrotName,
       categoryRebirth: values.categoryRebirth ? Number(values.categoryRebirth) : null,
       value: previous?.value ?? '',
@@ -1656,7 +1664,7 @@ function saveForm(form) {
     let itemAccount = previous?.itemAccountId ? data.itemAccounts.find((entry) => entry.id === previous.itemAccountId) : null;
     itemAccount ??= data.itemAccounts.find((entry) => itemAccountGroupKey(entry) === profileKey);
     if (!itemAccount) {
-      itemAccount = { id: makeId(), nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth, customCategory: '' };
+      itemAccount = { id: makeId(), createdAt: record.createdAt, nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth, customCategory: '' };
       data.itemAccounts.push(itemAccount);
     } else {
       Object.assign(itemAccount, { nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth });
@@ -1756,6 +1764,7 @@ async function importSpreadsheet(file) {
     const createdAccounts = [];
     const relatedAccounts = new Map();
     const importedItems = [];
+    const importTime = Date.now();
     for (const raw of rows) {
       const row = Object.fromEntries(Object.entries(raw).map(([key, value]) => [normalizeHeader(key), value]));
       const name = String(row.item ?? row.nome ?? row['nome do item'] ?? row.produto ?? '').trim();
@@ -1767,7 +1776,7 @@ async function importSpreadsheet(file) {
       let account = data.accounts.find((record) => normalizeHeader(record.nick ?? record.name) === normalizeHeader(accountName));
       if (!account) {
         const rebirth = Number(row.rebirth) || 0;
-        account = { id: makeId(), name: accountName, nick: accountName, email: '', password: '', game: String(row.jogo ?? row.game ?? 'Não informado').trim() || 'Não informado', categoryRebirth: Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : null, rebirth, note: 'Criada durante importação' };
+        account = { id: makeId(), createdAt: importTime + imported, name: accountName, nick: accountName, email: '', password: '', game: String(row.jogo ?? row.game ?? 'Não informado').trim() || 'Não informado', categoryRebirth: Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : null, rebirth, note: 'Criada durante importação' };
         data.accounts.push(account);
         createdAccounts.push(account);
       }
@@ -1777,6 +1786,7 @@ async function importSpreadsheet(file) {
       const rawStatus = normalizeHeader(row.status ?? '');
       const importedItem = {
         id: makeId(),
+        createdAt: importTime + imported,
         name,
         category: String(row.categoria ?? row.category ?? 'Outro').trim() || 'Outro',
         rarity: String(row.raridade ?? row.rarity ?? 'Comum').trim() || 'Comum',
