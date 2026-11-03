@@ -412,16 +412,16 @@ function renderModifierPreview(brainrotName, baseIncome, effects, mutations, ord
   const modifiers = selectedModifiers(effects, mutations, order);
   const totalIncome = calculateItemIncome({ brainrotIncome: baseIncome, effects, mutations });
   const income = totalIncome ? ` [${compactIncome(totalIncome)}]` : '';
-  const presentation = `${String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR')}${income}${modifiers.length ? ` - ${modifiers.map(({ entry }) => entry.name.toLocaleUpperCase('pt-BR')).join(' / ')}` : ''}`;
+  const presentation = `${String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR')}${income}${modifiers.length ? ` - ${modifiers.map(({ entry }) => entry.name.toLocaleUpperCase('pt-BR')).join('/')}` : ''}`;
   const modifierIcons = modifiers.length
     ? `<span class="modifier-preview-separator">-</span><span class="modifier-preview-icons">${renderModifierIcons(modifiers, 'preview', false)}</span>`
     : '';
   return `<div class="modifier-preview" role="status"><strong>${escapeHtml(brainrotName || 'SELECIONE UM BRAINROT')}${income}</strong>${modifierIcons}</div>
-    <div class="modifier-copy-row"><input class="modifier-presentation" type="text" readonly aria-label="APRESENTAÇÃO DO BRAINROT PARA COPIAR" value="${escapeHtml(presentation)}"><button class="modifier-copy-button" type="button" data-copy-modifier-presentation>COPIAR</button></div>`;
+    <div class="modifier-copy-row"><strong class="modifier-presentation" aria-label="APRESENTAÇÃO DO BRAINROT">${escapeHtml(presentation)}</strong><button class="modifier-copy-button" type="button" data-copy-modifier-presentation>COPIAR</button></div>`;
 }
 
 async function copyModifierPresentation(button) {
-  const presentation = button.closest('[data-modifier-picker]')?.querySelector('.modifier-presentation')?.value;
+  const presentation = button.closest('[data-modifier-picker]')?.querySelector('.modifier-presentation')?.textContent?.trim();
   if (!presentation) {
     showToast('Não há apresentação para copiar.', true);
     return;
