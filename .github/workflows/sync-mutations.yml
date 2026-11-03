@@ -1,0 +1,39 @@
+name: Sync Steal a Brainrot mutations
+
+on:
+  schedule:
+    - cron: '37 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync mutations from the MediaWiki API
+        id: sync
+        continue-on-error: true
+        run: node scripts/sync-mutations.js
+      - name: Publish catalog and sync status
+        if: always()
+        run: |
+          if git diff --quiet -- public/mutations.json public/mutations-sync-status.json; then
+            echo "No catalog or status changes to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/mutations.json public/mutations-sync-status.json
+          git commit -m "Sync Steal a Brainrot mutations catalog"
+          git push origin main
+      - name: Fail the workflow if wiki sync failed
+        if: steps.sync.outcome == 'failure'
+        run: exit 1

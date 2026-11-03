@@ -53,6 +53,7 @@ export function buildMutationCatalog(entries = []) {
       id: String(entry.id ?? entry.name ?? '').trim() || `mutation:${Math.random().toString(16).slice(2)}`,
       name: String(entry.name ?? 'Sem nome').trim(),
       category: String(entry.category ?? 'Geral').trim() || 'Geral',
+      categories: Array.isArray(entry.categories) ? entry.categories.map(String) : [String(entry.category ?? 'Geral')],
       multiplier: Number.isFinite(Number(entry.multiplier)) ? Number(entry.multiplier) : 1,
       multiplierRaw: String(entry.multiplierRaw ?? entry.multiplier ?? '1').trim() || '1',
       imageUrl: typeof entry.imageUrl === 'string' ? entry.imageUrl : '',

@@ -136,6 +136,8 @@ let brainrotCatalog = [];
 let brainrotCatalogSyncStatus = null;
 let brainrotCatalogLoadError = '';
 let mutationCatalog = [];
+let mutationCatalogSyncStatus = null;
+let mutationCatalogLoadError = '';
 let currentUser = null;
 let cloudReady = false;
 let authMessage = '';
@@ -371,7 +373,7 @@ function effectPickerStatusText() {
 }
 
 function renderEffectChips(selected) {
-  return selected.map((effect) => `<span class="effect-chip">${effectImageMarkup(effect)}<span class="effect-chip-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories?.join(' · ') || 'Categoria indisponível')}</small></span><button type="button" data-remove-effect="${escapeHtml(effect.id)}" aria-label="Remover efeito ${escapeHtml(effect.name)}">×</button></span>`).join('');
+  return selected.map((effect) => `<span class="effect-chip">${effectImageMarkup(effect, 'effect-icon-small')}<span class="effect-chip-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories?.join(' · ') || 'Categoria indisponível')}</small></span><button type="button" data-remove-effect="${escapeHtml(effect.id)}" aria-label="Remover efeito ${escapeHtml(effect.name)}">×</button></span>`).join('');
 }
 
 function renderEffectPicker(selected) {
@@ -387,7 +389,7 @@ function updateEffectPicker(picker, selected, query = '', showDefault = false) {
     .slice(0, 10);
   const suggestions = picker.querySelector('.effect-suggestions');
   if (matches.length) {
-    suggestions.innerHTML = matches.map((effect) => `<button type="button" class="effect-suggestion" role="option" data-select-effect="${escapeHtml(effect.id)}">${effectImageMarkup(effect)}<span class="effect-suggestion-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories.join(' · '))}</small></span></button>`).join('');
+    suggestions.innerHTML = matches.map((effect) => `<button type="button" class="effect-suggestion" role="option" data-select-effect="${escapeHtml(effect.id)}">${effectImageMarkup(effect, 'effect-icon-small')}<span class="effect-suggestion-copy"><strong>${escapeHtml(effect.name)}</strong><small>${escapeHtml(effect.categories.join(' · '))}</small></span></button>`).join('');
     suggestions.hidden = !normalizedQuery && !showDefault;
   } else {
     const message = effectCatalogLoading ? 'Carregando efeitos…' : normalizedQuery ? 'Nenhum efeito encontrado.' : effectCatalog.length ? 'Digite para pesquisar efeitos.' : 'O catálogo não está disponível.';
@@ -410,16 +412,22 @@ function updateEffectSelection(picker, selected) {
 
 function itemLabel(item) {
   const effects = effectsForItem(item);
+  const mutations = selectedMutationsFromValue(JSON.stringify(item.mutations ?? []));
+  const brainrotIncome = Number(item.brainrotIncome ?? item.brainrot?.income ?? 0);
   const totalIncome = calculateItemIncome({
-    brainrotIncome: Number(item.brainrotIncome ?? item.brainrot?.income ?? 0),
+    brainrotIncome,
     effects: item.effects ?? [],
-    mutations: item.mutations ?? [],
+    mutations,
   });
-  const incomeDisplay = item.brainrotIncome ? ` <small class="item-income">${escapeHtml(formatIncomeValue(totalIncome || item.brainrotIncome))}</small>` : '';
-  const effectDisplay = effects.length
-    ? `<span class="item-effects-inline" aria-label="Efeitos: ${escapeHtml(effects.map((effect) => effect.name).join(', '))}">${effects.map((effect) => `<span class="item-effect-inline">${effectImageMarkup(effect)}<span>${escapeHtml(effect.name)}</span></span>`).join('')}</span>`
+  const incomeDisplay = totalIncome ? ` <small class="item-income">[${escapeHtml(formatIncomeValue(totalIncome).replace(/^\$/, '').replace(/\/s$/, '').replace(/\.00(?=[KMBT]$)/, ''))}]</small>` : '';
+  const modifiers = [
+    ...mutations.map((mutation) => `<span>${escapeHtml(mutation.name)}</span>`),
+    ...effects.map((effect) => `<span class="item-effect-inline">${effectImageMarkup(effect, 'effect-icon-small')}<span>${escapeHtml(effect.name)}</span></span>`),
+  ];
+  const modifierDisplay = modifiers.length
+    ? ` <span class="item-modifiers">- ${modifiers.join(' + ')}</span>`
     : '';
-  return `${escapeHtml(item.brainrotName || item.name)}${incomeDisplay}${effectDisplay}`;
+  return `${escapeHtml(item.brainrotName || item.brainrot?.name || item.name)}${incomeDisplay}${modifierDisplay}`;
 }
 
 async function loadBrainrotCatalog() {
@@ -450,13 +458,27 @@ async function loadBrainrotCatalog() {
 
 async function loadMutationCatalog() {
   try {
-    const response = await fetch('/mutations.json', { cache: 'no-cache' });
-    if (!response.ok) throw new Error('Não foi possível carregar o catálogo de Mutações.');
-    const payload = await response.json();
-    mutationCatalog = buildMutationCatalog(Array.isArray(payload?.mutations) ? payload.mutations : []);
+    let payload = null;
+    const apiResponse = await fetch('/api/mutations', { headers: { Accept: 'application/json' } });
+    if (apiResponse.ok) payload = await apiResponse.json();
+    if (!Array.isArray(payload?.mutations)) {
+      const [catalogResponse, statusResponse] = await Promise.all([
+        fetch('/mutations.json', { cache: 'no-cache' }),
+        fetch('/mutations-sync-status.json', { cache: 'no-cache' }),
+      ]);
+      if (!catalogResponse.ok) throw new Error('Não foi possível carregar o catálogo local de mutações.');
+      payload = await catalogResponse.json();
+      if (statusResponse.ok) payload.syncStatus = await statusResponse.json();
+    }
+    if (!Array.isArray(payload.mutations) || payload.mutations.length < 10) throw new Error('O catálogo de mutações está incompleto.');
+    mutationCatalog = buildMutationCatalog(payload.mutations);
+    mutationCatalogSyncStatus = payload.syncStatus ?? null;
+    mutationCatalogLoadError = '';
+    const picker = document.querySelector('[data-mutation-picker]');
+    if (picker) updateMutationPicker(picker, selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value), picker.querySelector('#mutation-search').value);
   } catch (error) {
     console.warn('Catálogo de mutações indisponível.', error);
-    mutationCatalog = [];
+    mutationCatalogLoadError = error.message || 'Não foi possível carregar o catálogo de mutações.';
   }
 }
 
@@ -653,28 +675,59 @@ function selectBrainrot(picker, id) {
   updateBrainrotPicker(picker, selected, '');
 }
 
+function mutationImageMarkup(mutation) {
+  return effectImageMarkup({ ...mutation, iconUrl: mutation.iconUrl ?? mutation.imageUrl }, 'effect-icon-small');
+}
+
 function renderMutationPicker(selected = []) {
   const selectedItems = Array.isArray(selected) ? selected : [];
-  return `<div class="brainrot-picker" data-mutation-picker>
-    <div class="effect-selected">${selectedItems.length ? selectedItems.map((mutation) => `<span class="effect-chip"><span class="effect-chip-copy"><strong>${escapeHtml(mutation.name)}</strong><small>${escapeHtml(mutation.multiplierRaw || mutation.multiplier || 'x1')}</small></span><button type="button" data-remove-mutation="${escapeHtml(mutation.id)}" aria-label="Remover mutação ${escapeHtml(mutation.name)}">×</button></span>`).join('') : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>'}</div>
-    <input id="mutation-search" type="search" autocomplete="off" placeholder="Pesquisar mutação..." aria-label="Pesquisar mutação">
-    <div class="effect-suggestions mutation-suggestions" role="listbox" hidden></div>
+  return `<div class="brainrot-picker mutation-picker" data-mutation-picker>
+    <div class="effect-selected">${selectedItems.length ? selectedItems.map((mutation) => `<span class="effect-chip">${mutationImageMarkup(mutation)}<span class="effect-chip-copy"><strong>${escapeHtml(mutation.name)}</strong><small>${escapeHtml(mutation.multiplierRaw || `x${mutation.multiplier ?? 1}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(mutation.id)}" aria-label="Remover mutação ${escapeHtml(mutation.name)}">×</button></span>`).join('') : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>'}</div>
+    <input id="mutation-search" type="search" autocomplete="off" placeholder="Pesquisar mutação..." aria-label="Pesquisar mutação" aria-controls="mutation-suggestions" aria-expanded="false">
+    <div class="mutation-catalog-status" role="status">${escapeHtml(mutationPickerStatusText())}</div>
+    <div id="mutation-suggestions" class="effect-suggestions mutation-suggestions" role="listbox" hidden></div>
     <input name="mutations" type="hidden" value="${escapeHtml(JSON.stringify(selectedItems))}">
   </div>`;
+}
+
+function mutationPickerStatusText() {
+  if (!mutationCatalog.length) return mutationCatalogLoadError || 'Carregando catálogo de mutações…';
+  const lastSuccess = mutationCatalogSyncStatus?.lastSuccessAt;
+  const formatted = lastSuccess ? new Date(lastSuccess).toLocaleString('pt-BR') : 'data não informada';
+  if (mutationCatalogSyncStatus?.status === 'error') return `Falha na última sincronização; catálogo anterior de ${formatted} · ${mutationCatalog.length} mutações.`;
+  return `Catálogo sincronizado em ${formatted} · ${mutationCatalog.length} mutações.`;
 }
 
 function updateMutationPicker(picker, selected = [], query = '') {
   const normalizedQuery = normalizeCatalogText(query);
   const selectedIds = new Set(selected.map((entry) => entry.id));
-  const matches = mutationCatalog.filter((entry) => !selectedIds.has(entry.id) && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category].join(' ')).includes(normalizedQuery))).slice(0, 8);
+  const matches = mutationCatalog.filter((entry) => !selectedIds.has(entry.id)
+    && (!normalizedQuery || normalizeCatalogText([entry.name, entry.category, ...(entry.categories ?? [])].join(' ')).includes(normalizedQuery))).slice(0, 8);
   const suggestions = picker.querySelector('.mutation-suggestions');
   if (matches.length) {
-    suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-mutation="${escapeHtml(entry.id)}"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || 'Geral')} · ${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span></button>`).join('');
+    suggestions.innerHTML = matches.map((entry) => `<button type="button" class="effect-suggestion" role="option" data-select-mutation="${escapeHtml(entry.id)}">${mutationImageMarkup(entry)}<span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.category || 'Geral')} · ${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span></button>`).join('');
     suggestions.hidden = !normalizedQuery;
   } else {
-    suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(normalizedQuery ? 'Nenhuma mutação encontrada.' : 'Digite para pesquisar mutações.')}</div>`;
+    const message = mutationCatalog.length
+      ? normalizedQuery ? 'Nenhuma mutação encontrada.' : 'Digite para pesquisar mutações.'
+      : mutationCatalogLoadError || 'Catálogo de mutações indisponível.';
+    suggestions.innerHTML = `<div class="effect-search-empty">${escapeHtml(message)}</div>`;
     suggestions.hidden = !normalizedQuery;
   }
+  picker.querySelector('#mutation-search').setAttribute('aria-expanded', String(!suggestions.hidden));
+  picker.querySelector('.mutation-catalog-status').textContent = mutationPickerStatusText();
+}
+
+function updateMutationSelection(picker, selected) {
+  const snapshots = selected.map((mutation) => mutationCatalog.find((entry) => entry.id === mutation.id) ?? mutation);
+  picker.querySelector('input[name="mutations"]').value = JSON.stringify(snapshots);
+  picker.querySelector('.effect-selected').innerHTML = snapshots.length
+    ? snapshots.map((mutation) => `<span class="effect-chip">${mutationImageMarkup(mutation)}<span class="effect-chip-copy"><strong>${escapeHtml(mutation.name)}</strong><small>${escapeHtml(mutation.multiplierRaw || `x${mutation.multiplier ?? 1}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(mutation.id)}" aria-label="Remover mutação ${escapeHtml(mutation.name)}">×</button></span>`).join('')
+    : '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>';
+  const search = picker.querySelector('#mutation-search');
+  search.value = '';
+  updateMutationPicker(picker, snapshots);
+  search.focus();
 }
 
 function accountMatchesSearch(account, query = normalizeSearchText(searchTerm)) {
@@ -1517,11 +1570,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     const mutation = mutationCatalog.find((entry) => entry.id === target.dataset.selectMutation);
     if (mutation && !selected.some((entry) => entry.id === mutation.id)) {
       selected.push(mutation);
-      picker.querySelector('input[name="mutations"]').value = JSON.stringify(selected);
-      const mutations = selected.map((entry) => `<span class="effect-chip"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(entry.id)}" aria-label="Remover mutação ${escapeHtml(entry.name)}">×</button></span>`).join('');
-      picker.querySelector('.effect-selected').innerHTML = mutations || '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>';
-      picker.querySelector('#mutation-search').value = '';
-      updateMutationPicker(picker, selected, '');
+      updateMutationSelection(picker, selected);
     }
     return;
   }
@@ -1529,10 +1578,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     const picker = target.closest('[data-mutation-picker]');
     const selected = selectedMutationsFromValue(picker.querySelector('input[name="mutations"]').value)
       .filter((mutation) => mutation.id !== target.dataset.removeMutation);
-    picker.querySelector('input[name="mutations"]').value = JSON.stringify(selected);
-    const mutations = selected.map((entry) => `<span class="effect-chip"><span class="effect-chip-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.multiplierRaw || `x${entry.multiplier}`)}</small></span><button type="button" data-remove-mutation="${escapeHtml(entry.id)}" aria-label="Remover mutação ${escapeHtml(entry.name)}">×</button></span>`).join('');
-    picker.querySelector('.effect-selected').innerHTML = mutations || '<span class="effect-chip"><span class="effect-chip-copy"><strong>Sem mutações</strong><small>Selecione mutações aplicáveis</small></span></span>';
-    updateMutationPicker(picker, selected, picker.querySelector('#mutation-search').value);
+    updateMutationSelection(picker, selected);
     return;
   }
   if (target.dataset.addItemAccount) {
@@ -1781,7 +1827,7 @@ document.querySelector('#app').addEventListener('error', (event) => {
 }, true);
 
 document.querySelector('#app').addEventListener('pointerdown', (event) => {
-  if (event.target.closest('.brainrot-suggestions [data-select-brainrot]')) event.preventDefault();
+  if (event.target.closest('.brainrot-suggestions [data-select-brainrot], .mutation-suggestions [data-select-mutation]')) event.preventDefault();
 });
 
 document.querySelector('#app').addEventListener('keydown', (event) => {
@@ -1812,9 +1858,28 @@ document.querySelector('#app').addEventListener('keydown', (event) => {
       event.target.setAttribute('aria-expanded', 'false');
     }
   }
-  if (event.target.id === 'mutation-search' && event.key === 'Enter') {
-    event.preventDefault();
-    event.target.closest('[data-mutation-picker]').querySelector('.mutation-suggestions [data-select-mutation]')?.click();
+  if (event.target.id === 'mutation-search') {
+    const picker = event.target.closest('[data-mutation-picker]');
+    const suggestions = picker.querySelector('.mutation-suggestions');
+    if (event.key === 'Enter' && !suggestions.hidden) {
+      const option = suggestions.querySelector('[data-select-mutation]');
+      if (option) {
+        event.preventDefault();
+        option.click();
+      }
+    }
+    if (event.key === 'ArrowDown' && !suggestions.hidden) {
+      const option = suggestions.querySelector('[data-select-mutation]');
+      if (option) {
+        event.preventDefault();
+        option.focus();
+      }
+    }
+    if (event.key === 'Escape' && !suggestions.hidden) {
+      event.preventDefault();
+      suggestions.hidden = true;
+      event.target.setAttribute('aria-expanded', 'false');
+    }
   }
   if (event.key === 'Escape' && modal) {
     modal = null;

@@ -1,39 +1,262 @@
 {
-  "source": "stealabrainrot.fandom.com/wiki/Mutations",
-  "syncedAt": "2026-11-02T00:00:00.000Z",
+  "source": "https://stealabrainrot.fandom.com/wiki/Mutations",
+  "syncedAt": "2026-11-03T02:42:03.577Z",
   "mutations": [
     {
-      "id": "mutation:double-boost",
-      "name": "Double Boost",
-      "category": "Common",
-      "multiplier": 1.5,
-      "multiplierRaw": "x1.5",
-      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
-      "sourcePage": "Mutations",
-      "imageUrl": "",
-      "syncedAt": "2026-11-02T00:00:00.000Z"
-    },
-    {
-      "id": "mutation:triple-boost",
-      "name": "Triple Boost",
-      "category": "Rare",
+      "id": "mutation:bloodrot",
+      "name": "Bloodrot",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
       "multiplier": 2,
       "multiplierRaw": "x2",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/8/8e/Bloodrot_Mutation_Icon.png/revision/latest?cb=20251014022607",
+      "iconFile": "Bloodrot.png",
       "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
       "sourcePage": "Mutations",
-      "imageUrl": "",
-      "syncedAt": "2026-11-02T00:00:00.000Z"
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
     },
     {
-      "id": "mutation:golden-drift",
-      "name": "Golden Drift",
-      "category": "Epic",
-      "multiplier": 2.5,
-      "multiplierRaw": "x2.5",
+      "id": "mutation:candy",
+      "name": "Candy",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 4,
+      "multiplierRaw": "x4",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/4/4a/Candy_Mutation_Icon.png/revision/latest?cb=20251014022832",
+      "iconFile": "Candy2.png",
       "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
       "sourcePage": "Mutations",
-      "imageUrl": "",
-      "syncedAt": "2026-11-02T00:00:00.000Z"
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:crystal",
+      "name": "Crystal",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 13,
+      "multiplierRaw": "x13",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/e/ef/Crystal_Mutation_Icon.png/revision/latest?cb=20260729023605",
+      "iconFile": "Crystal Mutation Icon.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:cursed",
+      "name": "Cursed",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 9,
+      "multiplierRaw": "x9",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/9/94/Cursed_Mutation_Icon.png/revision/latest?cb=20260314225017",
+      "iconFile": "Cursed_Mutation1.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:cyber",
+      "name": "Cyber",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 11,
+      "multiplierRaw": "x11",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d8/Cyber_Mutation_Icon.png/revision/latest?cb=20260520201734",
+      "iconFile": "CyberMutation.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:default",
+      "name": "Default",
+      "category": "Permanent",
+      "categories": [
+        "Permanent"
+      ],
+      "multiplier": 1,
+      "multiplierRaw": "x1",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/4/41/Default_Mutation_Icon.png/revision/latest?cb=20251112160311",
+      "iconFile": "Default.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:diamond",
+      "name": "Diamond",
+      "category": "Permanent",
+      "categories": [
+        "Permanent"
+      ],
+      "multiplier": 1.5,
+      "multiplierRaw": "x1.5",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/2/2c/Diamond_Mutation_Icon.png/revision/latest?cb=20251014022514",
+      "iconFile": "Diamond3.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:divine",
+      "name": "Divine",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 10,
+      "multiplierRaw": "x10",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d4/Divine_Mutation_Icon.png/revision/latest?cb=20260222035304",
+      "iconFile": "DivineMutation.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:eclipse",
+      "name": "Eclipse",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 14,
+      "multiplierRaw": "x14",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/c/c5/Eclipse.png/revision/latest?cb=20261014194157",
+      "iconFile": "Eclipse.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:galaxy",
+      "name": "Galaxy",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 7,
+      "multiplierRaw": "x7",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/7/7b/Galaxy_Mutation_Icon.png/revision/latest?cb=20251014023008",
+      "iconFile": "Galaxy2.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:gold",
+      "name": "Gold",
+      "category": "Permanent",
+      "categories": [
+        "Permanent"
+      ],
+      "multiplier": 1.25,
+      "multiplierRaw": "x1.25",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/0/0f/Gold_Mutation_Icon.png/revision/latest?cb=20251014022450",
+      "iconFile": "Gold3.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:lava",
+      "name": "Lava",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 6,
+      "multiplierRaw": "x6",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/8/88/Lava_Mutation_Icon.png/revision/latest?cb=20251014022920",
+      "iconFile": "Lava2.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:phantom",
+      "name": "Phantom",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 12,
+      "multiplierRaw": "x12",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/6/6d/Phantom_Mutation_Icon.png/revision/latest?cb=20260615120847",
+      "iconFile": "Phantom Mutation Icon.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:radioactive",
+      "name": "Radioactive",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 8.5,
+      "multiplierRaw": "x8.5",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/d/d4/Radioactive_Mutation_Icon.png/revision/latest?cb=20260314224939",
+      "iconFile": "Image (2).png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:rainbow",
+      "name": "Rainbow",
+      "category": "Permanent",
+      "categories": [
+        "Permanent"
+      ],
+      "multiplier": 10,
+      "multiplierRaw": "x10",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/e/e5/Rainbow_Mutation_Icon.png/revision/latest?cb=20251014022647",
+      "iconFile": "Rainbow2.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
+    },
+    {
+      "id": "mutation:yin-yang",
+      "name": "Yin Yang",
+      "category": "Limited",
+      "categories": [
+        "Limited"
+      ],
+      "multiplier": 7.5,
+      "multiplierRaw": "x7.5",
+      "imageUrl": "https://static.wikia.nocookie.net/stealabr/images/8/83/Yin_Yang_Mutation_Icon.png/revision/latest?cb=20251014023114",
+      "iconFile": "Yingyangicon.png",
+      "sourceUrl": "https://stealabrainrot.fandom.com/wiki/Mutations",
+      "sourcePage": "Mutations",
+      "sourcePageId": 20949,
+      "syncedAt": "2026-11-03T02:42:03.577Z"
     }
   ]
 }

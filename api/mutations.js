@@ -1,4 +1,5 @@
 import mutations from '../public/mutations.json' with { type: 'json' };
+import syncStatus from '../public/mutations-sync-status.json' with { type: 'json' };
 
 function normalize(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('en-US').trim();
@@ -14,12 +15,13 @@ export default function handler(request, response) {
   if (id) entries = entries.filter((entry) => entry.id === id);
   if (category) {
     const target = normalize(category);
-    entries = entries.filter((entry) => normalize(entry.category) === target);
+    entries = entries.filter((entry) => normalize(entry.category) === target
+      || entry.categories?.some((entryCategory) => normalize(entryCategory) === target));
   }
   if (q) {
     const query = normalize(q);
-    entries = entries.filter((entry) => normalize([entry.name, entry.category].join(' ')).includes(query));
+    entries = entries.filter((entry) => normalize([entry.name, entry.category, ...(entry.categories ?? [])].join(' ')).includes(query));
   }
   response.setHeader('Cache-Control', 'public, max-age=120, s-maxage=120, stale-while-revalidate=300');
-  return response.status(200).json({ syncedAt: mutations.syncedAt, total: entries.length, mutations: entries });
+  return response.status(200).json({ syncedAt: mutations.syncedAt, syncStatus, total: entries.length, mutations: entries });
 }
