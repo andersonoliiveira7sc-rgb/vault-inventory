@@ -7,6 +7,10 @@
 .custom-category-order button{width:24px;height:23px;padding:0;border:1px solid #2b3948;border-radius:5px;background:#17222e;color:#a9bad0;font-size:14px;line-height:1}
 .custom-category-order button:hover:not(:disabled){border-color:#4388fa;color:#fff}
 .custom-category-order button:disabled{opacity:.35;cursor:not-allowed}
+.rebirth-account-order{display:flex;align-items:center;gap:2px}
+.rebirth-account-order button{width:20px;height:20px;padding:0;border:1px solid #2b3948;border-radius:5px;background:#17222e;color:#a9bad0;font-size:12px;line-height:1}
+.rebirth-account-order button:hover:not(:disabled){border-color:#4388fa;color:#fff}
+.rebirth-account-order button:disabled{opacity:.35;cursor:not-allowed}
 .history-details{margin-top:5px}
 .history-details summary{width:max-content;color:#8fb8ed;font-size:9px;cursor:pointer}
 .history-details pre{max-width:min(720px,70vw);max-height:320px;overflow:auto;margin:6px 0 3px;padding:9px;border:1px solid #263443;border-radius:6px;background:#0b1118;color:#cbd6e4;font:9px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}

@@ -45,6 +45,7 @@ const sampleData = {
   accounts: [],
   accountCategories: [],
   accountCategoryOrder: [],
+  rebirthItemsAccountOrder: [],
   items: [],
   itemAccounts: [],
   customEmojiOptions: [],
@@ -73,6 +74,9 @@ function loadData() {
       ? [...new Set(parsed.accountCategoryOrder.filter((category) => typeof category === 'string' && parsed.accountCategories.includes(category)))]
       : [];
     parsed.accountCategoryOrder.push(...parsed.accountCategories.filter((category) => !parsed.accountCategoryOrder.includes(category)));
+    parsed.rebirthItemsAccountOrder = Array.isArray(parsed.rebirthItemsAccountOrder)
+      ? [...new Set(parsed.rebirthItemsAccountOrder.filter((id) => typeof id === 'string' && parsed.accounts.some((account) => account.id === id && isRebirthItemsAccount(account))))]
+      : [];
     parsed.customEmojiOptions = Array.isArray(parsed.customEmojiOptions)
       ? parsed.customEmojiOptions.filter((option) => option && typeof option.emoji === 'string' && typeof option.name === 'string').map((option) => ({ emoji: option.emoji, name: option.name.trim() })).filter((option) => option.emoji && option.name)
       : [];
@@ -342,6 +346,31 @@ function moveAccountCategory(category, direction) {
   [categories[index], categories[targetIndex]] = [categories[targetIndex], categories[index]];
   const hiddenCategories = orderedAccountCategories(accountCategories().filter(isRebirthItemsCategory));
   data.accountCategoryOrder = [...categories, ...hiddenCategories];
+  return true;
+}
+
+function orderedRebirthItemsAccounts(accounts = data.accounts.filter(isRebirthItemsAccount)) {
+  const order = new Map((data.rebirthItemsAccountOrder ?? []).map((id, index) => [id, index]));
+  return [...accounts].sort((left, right) => {
+    const leftOrder = order.get(left.id) ?? Number.MAX_SAFE_INTEGER;
+    const rightOrder = order.get(right.id) ?? Number.MAX_SAFE_INTEGER;
+    return leftOrder - rightOrder || data.accounts.indexOf(left) - data.accounts.indexOf(right);
+  });
+}
+
+function moveRebirthItemsAccount(accountId, direction, visibleAccounts) {
+  const accounts = orderedRebirthItemsAccounts();
+  const visibleAccountIds = visibleAccounts.map((account) => account.id);
+  const visibleIndex = visibleAccountIds.indexOf(accountId);
+  const targetVisibleIndex = visibleIndex + direction;
+  if (visibleIndex < 0 || targetVisibleIndex < 0 || targetVisibleIndex >= visibleAccountIds.length) return false;
+
+  const order = accounts.map((account) => account.id);
+  const currentIndex = order.indexOf(accountId);
+  const targetIndex = order.indexOf(visibleAccountIds[targetVisibleIndex]);
+  if (currentIndex < 0 || targetIndex < 0) return false;
+  [order[currentIndex], order[targetIndex]] = [order[targetIndex], order[currentIndex]];
+  data.rebirthItemsAccountOrder = order;
   return true;
 }
 
@@ -1049,6 +1078,11 @@ function renderManagedAccountCard(account, showUnitAdjustments = false) {
   return `<article class="account-card ${showUnitAdjustments ? `rebirth-items-account ${unitStatus}` : ''} publication-${publicationStatus || 'none'}">${showUnitAdjustments && units === 10 ? '<span class="rebirth-complete-badge" role="img" aria-label="10 unidades completas" title="10 unidades completas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>' : ''}<div class="account-card-top">${accountLabel}<div class="account-card-actions"><button class="icon-button" data-edit-account="${account.id}" aria-label="Editar conta">${icon('more')}</button>${showUnitAdjustments ? `<button class="icon-button account-delete-button" data-delete-account="${account.id}" aria-label="Excluir conta" title="Excluir cartão">${icon('trash')}</button>` : ''}</div></div>${showUnitAdjustments ? `<input class="rebirth-card-title" type="text" maxlength="80" placeholder="ADICIONAR TITULO" aria-label="Titulo do cartao" data-rebirth-card-title="${account.id}" value="${escapeHtml(account.cardTitle ?? '')}">` : ''}<h3>${escapeHtml(account.nick)}</h3><div class="credential-list"><div><span>Senha</span><strong>${passwordVisible ? escapeHtml(account.password || 'Não informada') : '••••••••'}</strong><button class="password-toggle" data-toggle-password="${account.id}">${passwordVisible ? 'Ocultar' : 'Mostrar'}</button></div>${account.email ? `<div><span>E-mail</span><strong>${escapeHtml(account.email)}</strong></div>` : ''}${account.note ? `<div><span>Observação</span><strong>${escapeHtml(account.note)}</strong></div>` : ''}</div><div class="account-card-footer"><span>${showUnitAdjustments ? `${units} un.` : itemSummary}</span>${showUnitAdjustments ? `<div class="unit-adjust-controls" aria-label="Ajustar unidades"><button type="button" data-adjust-rebirth-units="-1" data-account-id="${account.id}" aria-label="Remover uma unidade">−</button><strong>${units}</strong><button type="button" data-adjust-rebirth-units="1" data-account-id="${account.id}" aria-label="Adicionar uma unidade">+</button></div>` : `<div class="publication-buttons">${publicationOptions.map((option) => `<button type="button" class="publication-button ${publicationStatus === option.value ? 'selected' : ''}" data-publication-status="${option.value}" data-account-id="${account.id}" aria-label="${option.label}" aria-pressed="${publicationStatus === option.value}" title="${option.label}">${option.emoji}</button>`).join('')}</div>`}</div></article>`;
 }
 
+function renderRebirthItemsAccountCard(account, index, accounts) {
+  const orderControls = `<div class="rebirth-account-order" aria-label="Mover cartão de ${escapeHtml(account.nick)}"><button type="button" data-move-rebirth-account="${escapeHtml(account.id)}" data-account-direction="-1" aria-label="Mover ${escapeHtml(account.nick)} para cima" title="Mover para cima" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move-rebirth-account="${escapeHtml(account.id)}" data-account-direction="1" aria-label="Mover ${escapeHtml(account.nick)} para baixo" title="Mover para baixo" ${index === accounts.length - 1 ? 'disabled' : ''}>↓</button></div>`;
+  return renderManagedAccountCard(account, true).replace('<div class="account-card-top">', `<div class="account-card-top">${orderControls}`);
+}
+
 function parsePanelNumber(value) {
   let normalized = String(value ?? '').replace(/[^\d,.-]/g, '');
   if (normalized.includes(',') && normalized.includes('.')) {
@@ -1232,17 +1266,20 @@ function renderAccounts() {
   }).join('');
   const categoryManager = `<section class="custom-category-manager"><div><h2>Categorias personalizadas</h2><p>Crie grupos adicionais sem alterar os Rebirths.</p></div><div class="custom-category-create"><label for="new-account-category">Nova categoria</label><div><input id="new-account-category" type="text" placeholder="Ex.: Contas especiais"><button type="button" class="secondary-button" data-add-account-category>${icon('plus')} Criar categoria</button></div></div></section>`;
   if (page === 'accounts-items' || page === 'items-rebirth') {
-    const customAccounts = sortByRegistration(accounts
-      .filter((account) => page === 'items-rebirth' ? isRebirthItemsAccount(account) : account.customCategory && !isRebirthItemsAccount(account))
+    const categoryAccounts = accounts
+      .filter((account) => page === 'items-rebirth' ? isRebirthItemsAccount(account) : account.customCategory && !isRebirthItemsAccount(account));
+    const customAccounts = (page === 'items-rebirth'
+      ? orderedRebirthItemsAccounts(categoryAccounts)
+      : sortByRegistration(categoryAccounts, registrationTimes()))
       .filter((account) => page !== 'items-rebirth'
         || rebirthVerificationFilter === 'all'
-        || (rebirthVerificationFilter === 'verified' ? rebirthAccountUnitCount(account) === 10 : rebirthAccountUnitCount(account) < 10)), registrationTimes());
+        || (rebirthVerificationFilter === 'verified' ? rebirthAccountUnitCount(account) === 10 : rebirthAccountUnitCount(account) < 10));
     const grouped = selectedAccountCategory ? customAccounts.filter((account) => account.customCategory === selectedAccountCategory) : [];
     const pageTitle = page === 'items-rebirth' ? 'Brainrots Para Rebirth' : 'Contas com Itens';
     const verificationFilter = page === 'items-rebirth'
       ? `<label class="rebirth-verification-filter">Verifica&ccedil;&atilde;o<select id="rebirth-verification-filter"><option value="all" ${rebirthVerificationFilter === 'all' ? 'selected' : ''}>Todas as contas</option><option value="verified" ${rebirthVerificationFilter === 'verified' ? 'selected' : ''}>Verificadas · 10 unidades</option><option value="unverified" ${rebirthVerificationFilter === 'unverified' ? 'selected' : ''}>N&atilde;o verificadas</option></select></label>`
       : '';
-    return `<section class="welcome-row"><div><h1>${pageTitle}</h1></div>${!selectedAccountCategory ? `<button class="button button-primary" data-action="add-account" ${page === 'items-rebirth' ? 'data-rebirth-items-account' : ''}>${icon('plus')} Nova conta</button>` : ''}</section>${selectedAccountCategory ? `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${grouped.length} contas · ${escapeHtml(selectedAccountCategory)}</span>${verificationFilter}<button class="secondary-button" data-action="add-account" data-bulk-account>${icon('plus')} Nova conta</button></div><section class="account-grid">${grouped.map((account) => renderManagedAccountCard(account, page === 'items-rebirth')).join('')}</section>` : `<div class="page-toolbar"><span class="result-count">${customAccounts.length} contas cadastradas</span>${verificationFilter}</div>${page === 'items-rebirth' ? `<section class="account-grid">${customAccounts.map((account) => renderManagedAccountCard(account, true)).join('')}</section>` : `<section class="rebirth-options-grid">${customCategoryCards || '<div class="empty-state"><strong>Nenhuma categoria personalizada</strong></div>'}</section>${categoryManager}`}`}`;
+    return `<section class="welcome-row"><div><h1>${pageTitle}</h1></div>${!selectedAccountCategory ? `<button class="button button-primary" data-action="add-account" ${page === 'items-rebirth' ? 'data-rebirth-items-account' : ''}>${icon('plus')} Nova conta</button>` : ''}</section>${selectedAccountCategory ? `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${grouped.length} contas · ${escapeHtml(selectedAccountCategory)}</span>${verificationFilter}<button class="secondary-button" data-action="add-account" data-bulk-account>${icon('plus')} Nova conta</button></div><section class="account-grid">${grouped.map((account, index) => page === 'items-rebirth' ? renderRebirthItemsAccountCard(account, index, grouped) : renderManagedAccountCard(account)).join('')}</section>` : `<div class="page-toolbar"><span class="result-count">${customAccounts.length} contas cadastradas</span>${verificationFilter}</div>${page === 'items-rebirth' ? `<section class="account-grid">${customAccounts.map((account, index) => renderRebirthItemsAccountCard(account, index, customAccounts)).join('')}</section>` : `<section class="rebirth-options-grid">${customCategoryCards || '<div class="empty-state"><strong>Nenhuma categoria personalizada</strong></div>'}</section>${categoryManager}`}`}`;
   }
   return `<section class="welcome-row"><div><h1>Contas Rebirth</h1></div>${selectedRebirth === null && selectedAccountCategory === null ? `<button class="button button-primary" data-action="add-account">${icon('plus')} Nova conta</button>` : ''}</section>
     ${selectedRebirth === null && selectedAccountCategory === null ? `<div class="page-toolbar"><span class="result-count">${accounts.length} conta${accounts.length === 1 ? '' : 's'} cadastrada${accounts.length === 1 ? '' : 's'}</span><span class="toolbar-filter">${icon('game')} Selecione uma categoria para ver as contas</span></div>
@@ -1980,6 +2017,26 @@ document.querySelector('#app').addEventListener('click', (event) => {
     const previousOrder = structuredClone(data.accountCategoryOrder);
     if (moveAccountCategory(category, direction)) {
       addHistory('Ordem das categorias alterada', `${category} movida ${direction < 0 ? 'para cima' : 'para baixo'}`, 'account', { ordemAntes: previousOrder, ordemDepois: structuredClone(data.accountCategoryOrder) });
+      persist();
+      render();
+    }
+    return;
+  }
+  if (target.hasAttribute('data-move-rebirth-account')) {
+    const accountId = target.dataset.moveRebirthAccount;
+    const direction = Number(target.dataset.accountDirection);
+    const visibleAccounts = orderedRebirthItemsAccounts().filter((account) => rebirthVerificationFilter === 'all'
+      || (rebirthVerificationFilter === 'verified' ? rebirthAccountUnitCount(account) === 10 : rebirthAccountUnitCount(account) < 10));
+    const displayedAccounts = selectedAccountCategory
+      ? visibleAccounts.filter((account) => account.customCategory === selectedAccountCategory)
+      : visibleAccounts;
+    const account = data.accounts.find((entry) => entry.id === accountId);
+    const previousOrder = structuredClone(data.rebirthItemsAccountOrder);
+    if (account && moveRebirthItemsAccount(accountId, direction, displayedAccounts)) {
+      addHistory('Ordem dos cartões para Rebirth alterada', `${account.nick} movido ${direction < 0 ? 'para cima' : 'para baixo'}`, 'account', {
+        ordemAntes: previousOrder,
+        ordemDepois: structuredClone(data.rebirthItemsAccountOrder),
+      });
       persist();
       render();
     }
