@@ -338,6 +338,10 @@ function accountCategories() {
   return data.accountCategories;
 }
 
+function accountTypeOptions(selectedType = '') {
+  return `<option value="" disabled ${selectedType ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="rebirth:${option.value}" ${selectedType === `rebirth:${option.value}` ? 'selected' : ''}>${option.label}</option>`).join('')}${accountCategories().map((category) => `<option value="custom:${escapeHtml(category)}" ${selectedType === `custom:${category}` ? 'selected' : ''}>${escapeHtml(category)}</option>`).join('')}`;
+}
+
 function accountCategoryPage(category) {
   return data.rebirthAccountCategories?.includes(category) ? 'accounts' : 'accounts-items';
 }
@@ -410,12 +414,14 @@ function itemAccountNote(item) {
 
 function itemAccountCustomCategory(item) {
   const account = accountFor(item);
-  return item.customCategory ?? account?.customCategory ?? '';
+  const itemAccount = data.itemAccounts.find((entry) => entry.id === item.itemAccountId);
+  return item.customCategory ?? itemAccount?.customCategory ?? account?.customCategory ?? '';
 }
 
 function itemAccountRebirth(item) {
   const account = accountFor(item);
-  const rebirth = Number(item.categoryRebirth ?? item.rebirth ?? account?.categoryRebirth);
+  const itemAccount = data.itemAccounts.find((entry) => entry.id === item.itemAccountId);
+  const rebirth = Number(item.categoryRebirth ?? item.rebirth ?? itemAccount?.categoryRebirth ?? account?.categoryRebirth);
   return Number.isInteger(rebirth) && rebirth >= 10 && rebirth <= 19 ? rebirth : '';
 }
 
@@ -1453,7 +1459,7 @@ function renderBulkAccountEntry(index) {
 }
 
 function renderAccountForm(editing, bulkAccount, selectedType, rebirthItems = false) {
-  const options = `<option value="" disabled ${selectedType ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="rebirth:${option.value}" ${selectedType === `rebirth:${option.value}` ? 'selected' : ''}>${option.label}</option>`).join('')}${accountCategories().map((category) => `<option value="custom:${escapeHtml(category)}" ${selectedType === `custom:${category}` ? 'selected' : ''}>${escapeHtml(category)}</option>`).join('')}`;
+  const options = accountTypeOptions(selectedType);
   const fields = bulkAccount
     ? `<div class="account-form-fields" data-account-fields><div class="bulk-account-list" data-bulk-account-list data-next-index="1">${renderBulkAccountEntry(0)}</div><button type="button" class="secondary-button bulk-account-add" data-add-account-entry>${icon('plus')} Adicionar outra conta</button></div>`
     : `<div class="account-form-fields" data-account-fields ${editing || rebirthItems ? '' : 'hidden'}><div class="credential-fields-grid"><label>Nick<input name="nick" required maxlength="60" autocomplete="username" placeholder="Nick da conta" value="${escapeHtml(editing?.nick ?? editing?.name ?? '')}"></label><label>Senha (opcional)<span class="password-input-wrap"><input name="password" type="password" maxlength="120" autocomplete="new-password" placeholder="Senha da conta" value="${escapeHtml(editing?.password ?? '')}"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><button type="button" class="generate-credentials" data-generate-credentials>${icon('spark')} Gerar nick e senha aleat&oacute;rios</button><label>E-mail (opcional)<input name="email" type="text" maxlength="120" placeholder="E-mail ou identificador" value="${escapeHtml(editing?.email ?? '')}"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Anota&ccedil;&otilde;es sobre a conta" value="${escapeHtml(editing?.note ?? '')}"></label></div>`;
@@ -1472,8 +1478,7 @@ function renderMoveItemModal(item) {
 }
 
 function renderNewItemAccountForm() {
-  const options = `<option value="" disabled selected>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}">${option.label}</option>`).join('')}`;
-  return `<label>Tipo da conta<select name="categoryRebirth" required>${options}</select></label><div class="credential-fields-grid"><label>Nick da conta<input name="nick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0"></label><label>Senha da conta (opcional)<span class="password-input-wrap"><input name="password" type="password" maxlength="120" autocomplete="new-password" placeholder="Senha da conta"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="email" type="text" maxlength="120" placeholder="E-mail ou identificador"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta"></label></div>`;
+  return `<label>Tipo da conta<select name="accountType" required>${accountTypeOptions()}</select></label><div class="credential-fields-grid"><label>Nick da conta<input name="nick" required maxlength="60" autocomplete="username" placeholder="Ex.: MAG0BRUX0"></label><label>Senha da conta (opcional)<span class="password-input-wrap"><input name="password" type="password" maxlength="120" autocomplete="new-password" placeholder="Senha da conta"><button type="button" class="password-input-toggle" data-toggle-form-password aria-pressed="false">Mostrar</button></span></label></div><div class="credential-fields-grid item-account-optional-fields"><label>E-mail (opcional)<input name="email" type="text" maxlength="120" placeholder="E-mail ou identificador"></label><label>Observa&ccedil;&atilde;o (opcional)<input name="note" maxlength="200" placeholder="Observa&ccedil;&atilde;o da conta"></label></div>`;
 }
 
 function renderModal() {
@@ -1507,7 +1512,7 @@ function renderModal() {
     customCategory: itemAccountCustomCategory(editing),
   } : modal.account ?? {}) : {};
   const itemRebirthField = itemAccount.customCategory && !itemAccount.categoryRebirth
-    ? '<input type="hidden" name="categoryRebirth" value="">'
+    ? `<input type="hidden" name="categoryRebirth" value=""><input type="hidden" name="customCategory" value="${escapeHtml(itemAccount.customCategory)}">`
     : `<label>Tipo da conta<select name="categoryRebirth" required><option value="" disabled ${itemAccount.categoryRebirth ? '' : 'selected'}>Selecione uma op&ccedil;&atilde;o</option>${rebirthOptions.map((option) => `<option value="${option.value}" ${Number(itemAccount.categoryRebirth) === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label>`;
   const selectedEffects = !isAccount && !isItemAccount && editing ? effectsForItem(editing, effectCatalog) : [];
   const selectedMutations = !isAccount && !isItemAccount && editing
@@ -1712,7 +1717,16 @@ function saveForm(form) {
   const id = form.dataset.id;
   if (isItemAccount) {
     const nick = values.nick.trim();
-    const categoryRebirth = Number(values.categoryRebirth);
+    const accountType = String(values.accountType ?? '');
+    const isCustomType = accountType.startsWith('custom:');
+    const rebirth = accountType.startsWith('rebirth:') ? Number(accountType.slice('rebirth:'.length)) : null;
+    if ((!isCustomType && !rebirthOptions.some((option) => option.value === rebirth))
+      || (isCustomType && !accountCategories().includes(accountType.slice('custom:'.length)))) {
+      showToast('Selecione uma categoria válida para a conta.', true);
+      form.elements.accountType.focus();
+      return;
+    }
+    const customCategory = isCustomType ? accountType.slice('custom:'.length) : '';
     const record = {
       id: makeId(),
       createdAt: Date.now(),
@@ -1720,12 +1734,12 @@ function saveForm(form) {
       password: values.password,
       email: (values.email ?? '').trim(),
       note: (values.note ?? '').trim(),
-      categoryRebirth,
-      customCategory: '',
+      categoryRebirth: rebirth,
+      customCategory,
     };
     data.itemAccounts.unshift(record);
     expandedItemAccounts.add(itemAccountGroupKey(record));
-    addHistory('Nova conta cadastrada', `${record.nick} · Rebirth ${categoryRebirth}`, 'account', { conta: structuredClone(record) });
+    addHistory('Nova conta cadastrada', `${record.nick} · ${customCategory || `Rebirth ${rebirth}`}`, 'account', { conta: structuredClone(record) });
     page = 'items';
     searchTerm = '';
   } else if (isAccount) {
@@ -1799,6 +1813,7 @@ function saveForm(form) {
       createdAt: previous ? previous.createdAt ?? registrationTimestamp(previous, registrationTimes()) : Date.now(),
       name: brainrotName,
       categoryRebirth: values.categoryRebirth ? Number(values.categoryRebirth) : null,
+      customCategory: values.customCategory ?? itemAccountCustomCategory(previous ?? {}),
       value: previous?.value ?? '',
       effects: selectedEffectsFromValue(values.effects ?? ''),
       brainrot: selectedBrainrot,
@@ -1821,10 +1836,10 @@ function saveForm(form) {
     let itemAccount = previous?.itemAccountId ? data.itemAccounts.find((entry) => entry.id === previous.itemAccountId) : null;
     itemAccount ??= data.itemAccounts.find((entry) => itemAccountGroupKey(entry) === profileKey);
     if (!itemAccount) {
-      itemAccount = { id: makeId(), createdAt: itemAccountCreatedAt(profileKey, null, record), nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth, customCategory: '' };
+      itemAccount = { id: makeId(), createdAt: itemAccountCreatedAt(profileKey, null, record), nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth, customCategory: record.customCategory };
       data.itemAccounts.push(itemAccount);
     } else {
-      Object.assign(itemAccount, { nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth });
+      Object.assign(itemAccount, { nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth, customCategory: record.customCategory });
     }
     record.itemAccountId = itemAccount.id;
     const effectNames = record.effects.map((effect) => effect.name).join(', ');
