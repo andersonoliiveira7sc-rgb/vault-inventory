@@ -24,6 +24,15 @@
 .move-item-modal select{width:100%;height:38px;padding:0 10px;border:1px solid #293644;border-radius:6px;background:#0c131b;color:#e5edf8;font-size:11px}
 .move-item-modal .modal-actions{margin-top:20px}
 @media(max-width:500px){.rebirth-verification-filter{width:100%;margin-left:0}.rebirth-verification-filter select{flex:1;min-width:0}.history-details pre{max-width:75vw}}
-.category-name-input{width:min(280px,38vw);height:37px;padding:0 10px;border:1px solid #293644;border-radius:7px;background:#0c131b;color:#e5edf8;font-size:11px;outline:0}
-.category-name-input:focus{border-color:#4489f3}
-@media(max-width:500px){.category-name-input{width:min(210px,52vw);height:33px;font-size:10px}}
+.category-creator-panel{display:grid;gap:15px;margin:-8px 0 22px;padding:18px;border:1px solid #293747;border-radius:11px;background:linear-gradient(135deg,#151f2b,#101720);box-shadow:0 10px 28px #00000020}
+.category-creator-heading{display:flex;align-items:center;gap:11px}
+.category-creator-icon{display:grid;width:36px;height:36px;flex:none;place-items:center;border:1px solid #31527c;border-radius:9px;background:#1b3048;color:#75a9fb}
+.category-creator-icon .icon{width:17px;height:17px}
+.category-creator-heading h2{margin:0 0 4px;color:#e7edf7;font-size:13px;font-weight:600}
+.category-creator-heading p{margin:0;color:#8492a5;font-size:10px;line-height:1.5}
+.category-creator-field{display:grid;gap:7px;color:#b8c5d6;font-size:10px;font-weight:600}
+.category-creator-field input{width:100%;height:39px;padding:0 11px;border:1px solid #2c3a49;border-radius:7px;background:#0c131b;color:#e5edf8;font-size:11px;outline:0}
+.category-creator-field input::placeholder{color:#69788b}
+.category-creator-field input:focus{border-color:#4489f3;box-shadow:0 0 0 3px #4489f322}
+.category-creator-actions{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:500px){.category-creator-panel{gap:13px;margin:-7px 0 18px;padding:14px 12px}.category-creator-actions>*{flex:1}.category-creator-actions .button{padding:0 9px}}
