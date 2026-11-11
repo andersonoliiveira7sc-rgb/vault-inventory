@@ -2,7 +2,7 @@ import readXlsxFile from 'read-excel-file/browser';
 import { createClient } from '@supabase/supabase-js';
 import { baseIncomeForTarget, buildBrainrotCatalog, buildMutationCatalog, calculateItemIncome, formatCompactIncome, formatIncomeValue, normalizeCatalogText, parseIncomeValue } from './brainrot-catalog.js';
 import { effectsForItem, normalizeEffectSnapshots, parseEffectSelection } from './effects.js';
-import { buildRegistrationTimeMap, registrationTimestamp, sortByRegistration } from './registration-order.js';
+import { buildRegistrationTimeMap, earliestRegistrationTimestamp, registrationTimestamp, sortByRegistration } from './registration-order.js';
 import './style.css';
 import './brainrot-picker.css';
 import './inventory-enhancements.css';
@@ -418,6 +418,16 @@ function itemAccountGroupKey(item) {
     itemAccountRebirth(source),
     itemAccountCustomCategory(source),
   ]);
+}
+
+function itemAccountCreatedAt(groupKey, account = null, additionalItem = null) {
+  const items = data.items.filter((item) => itemAccountGroupKey(item) === groupKey);
+  if (additionalItem && !items.some((item) => item.id === additionalItem.id)) items.push(additionalItem);
+  const timestamps = [
+    earliestRegistrationTimestamp(items, registrationTimes()),
+    account ? registrationTimestamp(account, registrationTimes()) : null,
+  ].filter((timestamp) => timestamp !== null);
+  return timestamps.length ? Math.min(...timestamps) : Date.now();
 }
 
 function itemSpaceCapacity(rebirth) {
@@ -1358,23 +1368,35 @@ function renderItems() {
   const items = filteredItems();
   const groups = new Map();
   const itemCountsByAccount = new Map();
+  const itemRegistrationTimes = new Map();
   itemAccountGroups = groups;
   for (const item of data.items) {
     const key = itemAccountGroupKey(item);
     itemCountsByAccount.set(key, (itemCountsByAccount.get(key) ?? 0) + 1);
+    const timestamp = registrationTimestamp(item, registrationTimes());
+    if (timestamp !== null && (!itemRegistrationTimes.has(key) || timestamp < itemRegistrationTimes.get(key))) {
+      itemRegistrationTimes.set(key, timestamp);
+    }
   }
+  const groupCreatedAt = (key, account = null) => {
+    const timestamps = [
+      itemRegistrationTimes.get(key),
+      account ? registrationTimestamp(account, registrationTimes()) : null,
+    ].filter((timestamp) => timestamp !== null && timestamp !== undefined);
+    return timestamps.length ? Math.min(...timestamps) : undefined;
+  };
   const activeQuery = normalizeSearchText(searchTerm);
   for (const account of data.itemAccounts) {
     const key = itemAccountGroupKey(account);
     if (activeQuery && !normalizeSearchText([account.nick, account.email, account.note, rebirthLabel(account)].join(' ')).includes(activeQuery)) continue;
-    groups.set(key, { itemAccountId: account.id, createdAt: account.createdAt, nick: account.nick, password: account.password, email: account.email, note: account.note, categoryRebirth: account.categoryRebirth, customCategory: account.customCategory, usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
+    groups.set(key, { itemAccountId: account.id, createdAt: groupCreatedAt(key, account), nick: account.nick, password: account.password, email: account.email, note: account.note, categoryRebirth: account.categoryRebirth, customCategory: account.customCategory, usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
   }
   for (const item of items) {
     const nick = itemAccountNick(item);
     const password = itemAccountPassword(item);
     const categoryRebirth = itemAccountRebirth(item);
     const key = itemAccountGroupKey(item);
-    if (!groups.has(key)) groups.set(key, { itemAccountId: item.itemAccountId ?? null, createdAt: item.createdAt, nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth, customCategory: itemAccountCustomCategory(item), usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
+    if (!groups.has(key)) groups.set(key, { itemAccountId: item.itemAccountId ?? null, createdAt: groupCreatedAt(key), nick, password, email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth, customCategory: itemAccountCustomCategory(item), usedSpaces: itemCountsByAccount.get(key) ?? 0, items: [] });
     const group = groups.get(key);
     group.email ||= itemAccountEmail(item);
     group.note ||= itemAccountNote(item);
@@ -1546,7 +1568,7 @@ function moveItemToAccount(itemId, destinationToken) {
   if (!destinationAccount) {
     destinationAccount = {
       id: makeId(),
-      createdAt: item.createdAt ?? registrationTimestamp(item, registrationTimes()) ?? Date.now(),
+      createdAt: itemAccountCreatedAt(destination.groupKey),
       nick: destination.nick,
       password: destination.password,
       email: destination.email,
@@ -1627,7 +1649,7 @@ function deleteRecord(kind, id) {
       const groupKey = itemAccountGroupKey(item);
       let savedAccount = data.itemAccounts.find((entry) => entry.id === item.itemAccountId || itemAccountGroupKey(entry) === groupKey);
       if (!savedAccount) {
-        savedAccount = { id: makeId(), createdAt: item.createdAt ?? registrationTimestamp(item, registrationTimes()) ?? Date.now(), nick: itemAccountNick(item), password: itemAccountPassword(item), email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth: itemAccountRebirth(item) || null, customCategory: itemAccountCustomCategory(item) };
+        savedAccount = { id: makeId(), createdAt: itemAccountCreatedAt(groupKey), nick: itemAccountNick(item), password: itemAccountPassword(item), email: itemAccountEmail(item), note: itemAccountNote(item), categoryRebirth: itemAccountRebirth(item) || null, customCategory: itemAccountCustomCategory(item) };
         data.itemAccounts.push(savedAccount);
       }
       data.items = data.items.map((entry) => itemAccountGroupKey(entry) === groupKey ? { ...entry, itemAccountId: savedAccount.id } : entry);
@@ -1757,7 +1779,7 @@ function saveForm(form) {
     let itemAccount = previous?.itemAccountId ? data.itemAccounts.find((entry) => entry.id === previous.itemAccountId) : null;
     itemAccount ??= data.itemAccounts.find((entry) => itemAccountGroupKey(entry) === profileKey);
     if (!itemAccount) {
-      itemAccount = { id: makeId(), createdAt: record.createdAt, nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth, customCategory: '' };
+      itemAccount = { id: makeId(), createdAt: itemAccountCreatedAt(profileKey, null, record), nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth, customCategory: '' };
       data.itemAccounts.push(itemAccount);
     } else {
       Object.assign(itemAccount, { nick: record.accountNick, password: record.accountPassword, email: record.accountEmail, note: record.accountNote, categoryRebirth: record.categoryRebirth });

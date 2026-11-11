@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildRegistrationTimeMap, registrationTimestamp, sortByRegistration } from '../src/registration-order.js';
+import { buildRegistrationTimeMap, earliestRegistrationTimestamp, registrationTimestamp, sortByRegistration } from '../src/registration-order.js';
 
 test('registration order restores legacy dates from creation snapshots', () => {
   const records = [{ id: 'old' }, { id: 'new' }];
@@ -26,4 +26,19 @@ test('registration order preserves batches and orders grouped items by their fir
   assert.equal(registrationTimestamp(groups[0], times), 100);
   assert.deepEqual(sortByRegistration([{ id: 'first' }, { id: 'second' }]).map((record) => record.id), ['first', 'second']);
   assert.deepEqual(sortByRegistration(groups, times).map((record) => record.id), [undefined, 'empty-account']);
+});
+
+test('adding a newer item does not change its account card registration position', () => {
+  const times = new Map([['item-old', 100], ['item-new', 300], ['other-account', 200]]);
+  const accountItems = [{ id: 'item-new' }, { id: 'item-old' }];
+  const groups = [
+    { id: 'account-with-new-item-date', createdAt: earliestRegistrationTimestamp(accountItems, times), items: accountItems },
+    { id: 'other-account', createdAt: 200, items: [] },
+  ];
+
+  assert.equal(earliestRegistrationTimestamp(accountItems, times), 100);
+  assert.deepEqual(sortByRegistration(groups, times).map((group) => group.id), [
+    'account-with-new-item-date',
+    'other-account',
+  ]);
 });

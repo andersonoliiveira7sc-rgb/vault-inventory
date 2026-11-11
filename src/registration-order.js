@@ -41,6 +41,13 @@ export function registrationTimestamp(record, times = new Map()) {
   return itemTimes.length ? Math.min(...itemTimes) : null;
 }
 
+export function earliestRegistrationTimestamp(records = [], times = new Map()) {
+  const timestamps = records
+    .map((record) => registrationTimestamp(record, times))
+    .filter((timestamp) => timestamp !== null);
+  return timestamps.length ? Math.min(...timestamps) : null;
+}
+
 export function sortByRegistration(records = [], times = new Map(), direction = 'oldest-first') {
   const timestampDirection = direction === 'newest-first' ? -1 : 1;
   return records
