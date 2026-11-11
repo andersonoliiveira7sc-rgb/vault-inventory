@@ -45,6 +45,7 @@ const sampleData = {
   accounts: [],
   accountCategories: [],
   accountCategoryOrder: [],
+  rebirthAccountCategories: [],
   rebirthItemsAccountOrder: [],
   items: [],
   itemAccounts: [],
@@ -74,6 +75,9 @@ function loadData() {
       ? [...new Set(parsed.accountCategoryOrder.filter((category) => typeof category === 'string' && parsed.accountCategories.includes(category)))]
       : [];
     parsed.accountCategoryOrder.push(...parsed.accountCategories.filter((category) => !parsed.accountCategoryOrder.includes(category)));
+    parsed.rebirthAccountCategories = Array.isArray(parsed.rebirthAccountCategories)
+      ? [...new Set(parsed.rebirthAccountCategories.filter((category) => typeof category === 'string' && parsed.accountCategories.includes(category)))]
+      : [];
     parsed.rebirthItemsAccountOrder = Array.isArray(parsed.rebirthItemsAccountOrder)
       ? [...new Set(parsed.rebirthItemsAccountOrder.filter((id) => typeof id === 'string' && parsed.accounts.some((account) => account.id === id && isRebirthItemsAccount(account))))]
       : [];
@@ -334,19 +338,24 @@ function accountCategories() {
   return data.accountCategories;
 }
 
+function accountCategoryPage(category) {
+  return data.rebirthAccountCategories?.includes(category) ? 'accounts' : 'accounts-items';
+}
+
 function orderedAccountCategories(categories = accountCategories()) {
   const order = new Map((data.accountCategoryOrder ?? []).map((category, index) => [category, index]));
   return [...categories].sort((left, right) => (order.get(left) ?? Number.MAX_SAFE_INTEGER) - (order.get(right) ?? Number.MAX_SAFE_INTEGER));
 }
 
 function moveAccountCategory(category, direction) {
-  const categories = orderedAccountCategories(accountCategories().filter((entry) => !isRebirthItemsCategory(entry)));
+  const categories = orderedAccountCategories(accountCategories().filter((entry) => !isRebirthItemsCategory(entry) && accountCategoryPage(entry) === page));
   const index = categories.indexOf(category);
   const targetIndex = index + direction;
   if (index < 0 || targetIndex < 0 || targetIndex >= categories.length) return false;
   [categories[index], categories[targetIndex]] = [categories[targetIndex], categories[index]];
-  const hiddenCategories = orderedAccountCategories(accountCategories().filter(isRebirthItemsCategory));
-  data.accountCategoryOrder = [...categories, ...hiddenCategories];
+  const movedCategories = new Set(categories);
+  let nextCategoryIndex = 0;
+  data.accountCategoryOrder = orderedAccountCategories().map((entry) => movedCategories.has(entry) ? categories[nextCategoryIndex++] : entry);
   return true;
 }
 
@@ -1265,7 +1274,8 @@ function renderAccounts() {
     : rebirthOptions.find((option) => option.value === Number(selectedRebirth))?.label);
   const bulkAccount = typeof selectedRebirth === 'number' || selectedAccountCategory !== null;
   const bulkAccountAction = bulkAccount ? 'data-bulk-account' : '';
-  const visibleCustomCategories = orderedAccountCategories(accountCategories().filter((category) => !isRebirthItemsCategory(category)));
+  const visibleCustomCategories = orderedAccountCategories(accountCategories().filter((category) => !isRebirthItemsCategory(category)
+    && (page === 'accounts' ? data.rebirthAccountCategories.includes(category) : page === 'accounts-items' && !data.rebirthAccountCategories.includes(category))));
   const customCategoryCards = visibleCustomCategories.map((category) => {
     const categoryAccounts = data.accounts.filter((account) => account.customCategory === category);
     const count = categoryAccounts.length;
@@ -1274,7 +1284,8 @@ function renderAccounts() {
     const orderControls = page === 'accounts-items'
       ? `<div class="custom-category-order"><button type="button" data-move-account-category="${escapeHtml(category)}" data-category-direction="-1" aria-label="Mover ${escapeHtml(category)} para cima" title="Mover para cima" ${categoryIndex === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move-account-category="${escapeHtml(category)}" data-category-direction="1" aria-label="Mover ${escapeHtml(category)} para baixo" title="Mover para baixo" ${categoryIndex === visibleCustomCategories.length - 1 ? 'disabled' : ''}>↓</button></div>`
       : '';
-    return `<article class="custom-category-card"><button type="button" class="rebirth-option-card custom-category-open" data-open-account-category="${escapeHtml(category)}" data-category-page="${page}"><span class="rebirth-option-label">${escapeHtml(category)}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta' : 'contas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button><button type="button" class="icon-button custom-category-delete" data-delete-account-category="${escapeHtml(category)}" aria-label="Remover categoria ${escapeHtml(category)}" title="Remover categoria">${icon('trash')}</button>${orderControls}</article>`;
+    const categoryPage = accountCategoryPage(category);
+    return `<article class="custom-category-card"><button type="button" class="rebirth-option-card custom-category-open" data-open-account-category="${escapeHtml(category)}" data-category-page="${categoryPage}"><span class="rebirth-option-label">${escapeHtml(category)}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta' : 'contas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button><button type="button" class="icon-button custom-category-delete" data-delete-account-category="${escapeHtml(category)}" aria-label="Remover categoria ${escapeHtml(category)}" title="Remover categoria">${icon('trash')}</button>${orderControls}</article>`;
   }).join('');
   const categoryCreatorPanel = accountCategoryInputOpen && !selectedAccountCategory && ['accounts', 'accounts-items'].includes(page)
     ? `<section class="category-creator-panel" aria-labelledby="category-creator-title"><div class="category-creator-heading"><span class="category-creator-icon">${icon('plus')}</span><div><h2 id="category-creator-title">Criar categoria personalizada</h2><p>${page === 'accounts' ? 'Escolha um nome para organizar suas contas.' : 'Escolha um nome para organizar suas contas com itens.'}</p></div></div><label class="category-creator-field">Nome da categoria<input data-account-category-name type="text" maxlength="80" aria-label="Nome da categoria" placeholder="Ex.: Contas especiais"></label><div class="category-creator-actions"><button type="button" class="secondary-button" data-cancel-account-category>Cancelar</button><button type="button" class="button button-primary" data-create-account-category>${icon('plus')} Criar categoria</button></div></section>`
@@ -1305,7 +1316,7 @@ function renderAccounts() {
       const count = categoryAccounts.length;
       const unpublishedAccounts = categoryAccounts.filter((account) => !hasPublicationColor(account.publicationStatus)).length;
       return `<button class="rebirth-option-card" data-rebirth-category="${option.value}"><span class="rebirth-option-label">${option.label}</span><span class="rebirth-option-count">${count}<small> ${count === 1 ? 'conta cadastrada' : 'contas cadastradas'}</small></span><span class="account-unpublished-count"><strong>${unpublishedAccounts}</strong> ${unpublishedAccounts === 1 ? 'conta' : 'contas'} fora de an&uacute;ncio</span><span class="rebirth-option-action">Ver cadastros ${icon('arrow')}</span></button>`;
-    }).join('')}</section>${renderProfitPanels()}` :
+    }).join('')}</section>${customCategoryCards ? `<section class="rebirth-options-grid">${customCategoryCards}</section>` : ''}${renderProfitPanels()}` :
     `<div class="page-toolbar"><button class="text-button" data-back-rebirth>${icon('chevron')} Todas as categorias</button><span class="result-count">${groupedAccounts.length} conta${groupedAccounts.length === 1 ? '' : 's'} · ${escapeHtml(accountTitle ?? '')}</span>${groupedAccounts.length ? `<button class="secondary-button" data-action="add-account" ${bulkAccountAction}>${icon('plus')} Nova conta</button>` : ''}</div>
     ${groupedAccounts.length ? `<section class="account-grid">${groupedAccounts.map((account) => {
       const passwordVisible = revealedPasswords.has(account.id);
@@ -1557,6 +1568,7 @@ function createAccountCategory(input) {
   }
   data.accountCategories.push(category);
   data.accountCategoryOrder.push(category);
+  if (page === 'accounts' && !isRebirthItemsCategory(category)) data.rebirthAccountCategories.push(category);
   addHistory('Categoria criada', category, 'account', { categoria: category, ordem: structuredClone(data.accountCategoryOrder) });
   if (isRebirthItemsCategory(category)) page = 'items-rebirth';
   accountCategoryInputOpen = false;
@@ -1753,7 +1765,7 @@ function saveForm(form) {
       selectedAccountCategory = records[0]?.customCategory || null;
       selectedRebirth = selectedAccountCategory ? null : categoryRebirth;
       searchTerm = '';
-      page = rebirthItems ? 'items-rebirth' : customCategory ? (isRebirthItemsCategory(customCategory) ? 'items-rebirth' : 'accounts-items') : 'accounts';
+      page = rebirthItems ? 'items-rebirth' : customCategory ? (isRebirthItemsCategory(customCategory) ? 'items-rebirth' : accountCategoryPage(customCategory)) : 'accounts';
     } else {
       const nick = values.nick.trim();
       const previous = data.accounts.find((account) => account.id === id);
@@ -1770,7 +1782,7 @@ function saveForm(form) {
       selectedAccountCategory = record.customCategory || null;
       selectedRebirth = selectedAccountCategory ? null : categoryRebirth;
       searchTerm = '';
-      page = rebirthItems ? 'items-rebirth' : customCategory ? (isRebirthItemsCategory(customCategory) ? 'items-rebirth' : 'accounts-items') : 'accounts';
+      page = rebirthItems ? 'items-rebirth' : customCategory ? (isRebirthItemsCategory(customCategory) ? 'items-rebirth' : accountCategoryPage(customCategory)) : 'accounts';
     }
   } else {
     const previous = data.items.find((item) => item.id === id);
@@ -2036,6 +2048,7 @@ document.querySelector('#app').addEventListener('click', (event) => {
     const previousOrder = structuredClone(data.accountCategoryOrder);
     data.accountCategories = data.accountCategories.filter((entry) => entry !== category);
     data.accountCategoryOrder = data.accountCategoryOrder.filter((entry) => entry !== category);
+    data.rebirthAccountCategories = data.rebirthAccountCategories.filter((entry) => entry !== category);
     data.accounts = data.accounts.map((account) => account.customCategory === category ? { ...account, customCategory: '' } : account);
     addHistory('Categoria removida', `${category} · ${linkedAccounts.length} conta(s) atualizada(s)`, 'account', {
       categoria: category,
