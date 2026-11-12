@@ -705,6 +705,9 @@ async function downloadBrainrotPreview(button) {
   button.dataset.saving = 'true';
   const imageBitmaps = new Map();
   try {
+    const directorySelection = typeof window.showDirectoryPicker === 'function'
+      ? window.showDirectoryPicker({ mode: 'readwrite' })
+      : null;
     const bounds = preview.getBoundingClientRect();
     if (!bounds.width || !bounds.height) throw new Error('O preview não está visível para salvar.');
 
@@ -726,15 +729,25 @@ async function downloadBrainrotPreview(button) {
     const png = await new Promise((resolve, reject) => {
       canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível gerar o arquivo PNG.')), 'image/png');
     });
-    const downloadUrl = URL.createObjectURL(png);
-    const link = document.createElement('a');
     const name = preview.querySelector('.brainrot-preview-caption strong')?.textContent?.trim() || 'brainrot';
-    link.href = downloadUrl;
-    link.download = `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, '-').toLocaleLowerCase('pt-BR') || 'brainrot'}.png`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    const fileName = `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, '-').toLocaleLowerCase('pt-BR') || 'brainrot'}.png`;
+    if (directorySelection) {
+      const directory = await directorySelection;
+      const file = await directory.getFileHandle(fileName, { create: true });
+      const writable = await file.createWritable();
+      await writable.write(png);
+      await writable.close();
+    } else {
+      const downloadUrl = URL.createObjectURL(png);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    }
     showToast('Imagem do brainrot salva no computador.');
   } catch (error) {
+    if (error.name === 'AbortError') return;
     console.error('Não foi possível salvar a imagem do brainrot.', error);
     showToast(error.message || 'Não foi possível salvar a imagem do brainrot.', true);
   } finally {
