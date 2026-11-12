@@ -641,6 +641,21 @@ async function drawPreviewElement(context, element, previewBounds, imageBitmaps)
     return;
   }
 
+  if (element.classList.contains('brainrot-preview-footer')) {
+    const caption = element.querySelector('.brainrot-preview-caption');
+    if (caption) {
+      const captionRect = previewCanvasRect(caption, previewBounds);
+      context.translate((previewBounds.width - captionRect.width) / 2 - captionRect.x, 0);
+      await drawPreviewElement(context, caption, previewBounds, imageBitmaps);
+    }
+    context.restore();
+    return;
+  }
+  if (element.classList.contains('brainrot-preview-save')) {
+    context.restore();
+    return;
+  }
+
   const radius = Number.parseFloat(style.borderTopLeftRadius) || 0;
   const borderWidth = Math.max(
     Number.parseFloat(style.borderTopWidth) || 0,
