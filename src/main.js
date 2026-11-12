@@ -552,9 +552,10 @@ function previewCanvasRect(element, previewBounds) {
   };
 }
 
-function drawPreviewText(context, text, element, previewBounds) {
+function drawPreviewText(context, textNode, previewBounds) {
+  const text = textNode.textContent;
   if (!text.trim()) return;
-  const style = getComputedStyle(element);
+  const style = getComputedStyle(textNode.parentElement);
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   context.fillStyle = style.color;
   context.textBaseline = 'alphabetic';
@@ -565,8 +566,8 @@ function drawPreviewText(context, text, element, previewBounds) {
   for (const character of text) {
     const start = offset;
     offset += character.length;
-    range.setStart(element, start);
-    range.setEnd(element, offset);
+    range.setStart(textNode, start);
+    range.setEnd(textNode, offset);
     const bounds = range.getBoundingClientRect();
     if (!bounds.width && !bounds.height) continue;
 
@@ -673,7 +674,7 @@ async function drawPreviewElement(context, element, previewBounds, imageBitmaps)
   }
 
   for (const child of element.childNodes) {
-    if (child.nodeType === Node.TEXT_NODE) drawPreviewText(context, child.textContent, element, previewBounds);
+    if (child.nodeType === Node.TEXT_NODE) drawPreviewText(context, child, previewBounds);
     else if (child instanceof Element) {
       if (child.classList.contains('modifier-icon-remove')) continue;
       await drawPreviewElement(context, child, previewBounds, imageBitmaps);
