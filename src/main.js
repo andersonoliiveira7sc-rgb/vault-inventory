@@ -542,80 +542,188 @@ function renderModifierPreview(brainrot, brainrotName, baseIncome, effects, muta
   </aside>`;
 }
 
-async function imageBlobToDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('load', () => resolve(reader.result));
-    reader.addEventListener('error', () => reject(reader.error ?? new Error('Não foi possível ler uma imagem do preview.')));
-    reader.readAsDataURL(blob);
-  });
+function previewCanvasRect(element, previewBounds) {
+  const bounds = element.getBoundingClientRect();
+  return {
+    x: bounds.left - previewBounds.left,
+    y: bounds.top - previewBounds.top,
+    width: bounds.width,
+    height: bounds.height,
+  };
 }
 
-function inlinePreviewStyles(source, clone) {
-  const computed = getComputedStyle(source);
-  for (let index = 0; index < computed.length; index += 1) {
-    const property = computed[index];
-    clone.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
+function drawPreviewText(context, text, element, previewBounds) {
+  if (!text.trim()) return;
+  const style = getComputedStyle(element);
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  context.fillStyle = style.color;
+  context.textBaseline = 'alphabetic';
+  if ('letterSpacing' in context && style.letterSpacing !== 'normal') context.letterSpacing = style.letterSpacing;
+
+  const range = document.createRange();
+  let offset = 0;
+  for (const character of text) {
+    const start = offset;
+    offset += character.length;
+    range.setStart(element, start);
+    range.setEnd(element, offset);
+    const bounds = range.getBoundingClientRect();
+    if (!bounds.width && !bounds.height) continue;
+
+    let renderedCharacter = character;
+    if (style.textTransform === 'uppercase') renderedCharacter = character.toLocaleUpperCase('pt-BR');
+    else if (style.textTransform === 'lowercase') renderedCharacter = character.toLocaleLowerCase('pt-BR');
+    if (!renderedCharacter.trim()) continue;
+
+    const metrics = context.measureText(renderedCharacter);
+    const baseline = bounds.top - previewBounds.top + (bounds.height - metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2 + metrics.actualBoundingBoxAscent;
+    context.fillText(renderedCharacter, bounds.left - previewBounds.left, baseline);
   }
-  for (let index = 0; index < source.children.length; index += 1) {
-    inlinePreviewStyles(source.children[index], clone.children[index]);
+  if ('letterSpacing' in context && style.letterSpacing !== 'normal') context.letterSpacing = '0px';
+}
+
+function drawPreviewControlText(context, element, rect) {
+  const style = getComputedStyle(element);
+  const text = element.value || element.placeholder;
+  if (!text) return;
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  context.fillStyle = style.color;
+  context.textBaseline = 'alphabetic';
+  const metrics = context.measureText(text);
+  const baseline = rect.y + (rect.height - metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2 + metrics.actualBoundingBoxAscent;
+  context.fillText(text, rect.x + (Number.parseFloat(style.paddingLeft) || 0), baseline, Math.max(0, rect.width - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)));
+}
+
+async function previewSvgToBitmap(element) {
+  const clone = element.cloneNode(true);
+  const style = getComputedStyle(element);
+  if (!clone.hasAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('style', `color:${style.color};width:${element.getBoundingClientRect().width}px;height:${element.getBoundingClientRect().height}px`);
+  const markup = new XMLSerializer().serializeToString(clone);
+  return createImageBitmap(new Blob([markup], { type: 'image/svg+xml;charset=utf-8' }));
+}
+
+async function drawPreviewElement(context, element, previewBounds, imageBitmaps) {
+  if (element.hidden) return;
+  const style = getComputedStyle(element);
+  if (style.display === 'none' || style.visibility === 'hidden') return;
+
+  const rect = previewCanvasRect(element, previewBounds);
+  if (!rect.width && !rect.height) return;
+  context.save();
+  const opacity = Number(style.opacity);
+  context.globalAlpha *= Number.isFinite(opacity) ? opacity : 1;
+
+  if (element instanceof HTMLImageElement) {
+    const bitmap = imageBitmaps.get(element);
+    if (bitmap) {
+      const fit = style.objectFit;
+      const scale = fit === 'cover'
+        ? Math.max(rect.width / bitmap.width, rect.height / bitmap.height)
+        : Math.min(rect.width / bitmap.width, rect.height / bitmap.height);
+      const width = fit === 'fill' ? rect.width : bitmap.width * scale;
+      const height = fit === 'fill' ? rect.height : bitmap.height * scale;
+      context.drawImage(bitmap, rect.x + (rect.width - width) / 2, rect.y + (rect.height - height) / 2, width, height);
+    }
+    context.restore();
+    return;
   }
+
+  if (element instanceof SVGElement) {
+    const bitmap = await previewSvgToBitmap(element);
+    try {
+      context.drawImage(bitmap, rect.x, rect.y, rect.width, rect.height);
+    } finally {
+      bitmap.close();
+    }
+    context.restore();
+    return;
+  }
+
+  const radius = Number.parseFloat(style.borderTopLeftRadius) || 0;
+  const borderWidth = Math.max(
+    Number.parseFloat(style.borderTopWidth) || 0,
+    Number.parseFloat(style.borderRightWidth) || 0,
+    Number.parseFloat(style.borderBottomWidth) || 0,
+    Number.parseFloat(style.borderLeftWidth) || 0,
+  );
+  const path = () => {
+    if (typeof context.roundRect === 'function') context.roundRect(rect.x, rect.y, rect.width, rect.height, radius);
+    else context.rect(rect.x, rect.y, rect.width, rect.height);
+  };
+  if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent') {
+    context.fillStyle = style.backgroundColor;
+    context.beginPath();
+    path();
+    context.fill();
+  }
+  if (borderWidth && style.borderTopStyle !== 'none') {
+    context.strokeStyle = style.borderTopColor;
+    context.lineWidth = borderWidth;
+    context.beginPath();
+    if (typeof context.roundRect === 'function') context.roundRect(rect.x + borderWidth / 2, rect.y + borderWidth / 2, rect.width - borderWidth, rect.height - borderWidth, radius);
+    else context.rect(rect.x + borderWidth / 2, rect.y + borderWidth / 2, rect.width - borderWidth, rect.height - borderWidth);
+    context.stroke();
+  }
+
+  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+    drawPreviewControlText(context, element, rect);
+    context.restore();
+    return;
+  }
+
+  for (const child of element.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) drawPreviewText(context, child.textContent, element, previewBounds);
+    else if (child instanceof Element) {
+      if (child.classList.contains('modifier-icon-remove')) continue;
+      await drawPreviewElement(context, child, previewBounds, imageBitmaps);
+    }
+  }
+  context.restore();
 }
 
 async function downloadBrainrotPreview(button) {
   const preview = button.closest('[data-item-preview]');
   if (!preview) return;
+  if (button.dataset.saving === 'true') return;
+  button.dataset.saving = 'true';
+  const imageBitmaps = new Map();
   try {
     const bounds = preview.getBoundingClientRect();
     if (!bounds.width || !bounds.height) throw new Error('O preview não está visível para salvar.');
-    const clone = preview.cloneNode(true);
-    inlinePreviewStyles(preview, clone);
-    clone.style.width = `${bounds.width}px`;
-    clone.style.height = `${bounds.height}px`;
-    button.disabled = true;
 
-    const images = [...clone.querySelectorAll('img')];
+    const images = [...preview.querySelectorAll('img')].filter((image) => !image.hidden);
     await Promise.all(images.map(async (image) => {
-      if (image.hidden || !image.src || image.src.startsWith('data:')) return;
-      const response = await fetch(image.src, { mode: 'cors' });
+      const response = await fetch(image.currentSrc || image.src, { mode: 'cors' });
       if (!response.ok) throw new Error(`Não foi possível carregar uma imagem do preview (HTTP ${response.status}).`);
-      image.src = await imageBlobToDataUrl(await response.blob());
+      imageBitmaps.set(image, await createImageBitmap(await response.blob()));
     }));
 
-    const serialized = new XMLSerializer().serializeToString(clone);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="0 0 ${bounds.width} ${bounds.height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${serialized}</div></foreignObject></svg>`;
-    const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
-    try {
-      const image = new Image();
-      image.src = svgUrl;
-      await image.decode();
-      const scale = 2;
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(bounds.width * scale);
-      canvas.height = Math.ceil(bounds.height * scale);
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Não foi possível preparar a imagem para download.');
-      context.scale(scale, scale);
-      context.drawImage(image, 0, 0, bounds.width, bounds.height);
-      const png = await new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível gerar o arquivo PNG.')), 'image/png');
-      });
-      const downloadUrl = URL.createObjectURL(png);
-      const link = document.createElement('a');
-      const name = preview.querySelector('.brainrot-preview-caption strong')?.textContent?.trim() || 'brainrot';
-      link.href = downloadUrl;
-      link.download = `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, '-').toLocaleLowerCase('pt-BR') || 'brainrot'}.png`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-      showToast('Imagem do brainrot salva no computador.');
-    } finally {
-      URL.revokeObjectURL(svgUrl);
-    }
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(bounds.width * scale);
+    canvas.height = Math.ceil(bounds.height * scale);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Não foi possível preparar a imagem para download.');
+    context.scale(scale, scale);
+    await drawPreviewElement(context, preview, bounds, imageBitmaps);
+    const png = await new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível gerar o arquivo PNG.')), 'image/png');
+    });
+    const downloadUrl = URL.createObjectURL(png);
+    const link = document.createElement('a');
+    const name = preview.querySelector('.brainrot-preview-caption strong')?.textContent?.trim() || 'brainrot';
+    link.href = downloadUrl;
+    link.download = `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, '-').toLocaleLowerCase('pt-BR') || 'brainrot'}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    showToast('Imagem do brainrot salva no computador.');
   } catch (error) {
     console.error('Não foi possível salvar a imagem do brainrot.', error);
     showToast(error.message || 'Não foi possível salvar a imagem do brainrot.', true);
   } finally {
-    if (button.isConnected) button.disabled = false;
+    for (const bitmap of imageBitmaps.values()) bitmap.close();
+    delete button.dataset.saving;
   }
 }
 
