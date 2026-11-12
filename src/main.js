@@ -538,8 +538,85 @@ function renderModifierPreview(brainrot, brainrotName, baseIncome, effects, muta
     <div class="brainrot-preview-image-wrap">${imageUrl
       ? `<img class="brainrot-preview-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(brainrotName)}" decoding="async"><span class="brainrot-preview-unavailable" hidden>${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`
       : `<span class="brainrot-preview-unavailable">${icon('game')}<span>IMAGEM INDISPONÍVEL</span></span>`}</div>
-    <div class="brainrot-preview-caption"><strong>${escapeHtml(String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR'))}${income}</strong>${modifiers.length ? `<span class="brainrot-preview-caption-modifiers">- ${renderModifierIcons(modifiers, 'preview', false)}</span>` : ''}</div>
+    <div class="brainrot-preview-footer"><div class="brainrot-preview-caption"><strong>${escapeHtml(String(brainrotName || 'SELECIONE UM BRAINROT').toLocaleUpperCase('pt-BR'))}${income}</strong>${modifiers.length ? `<span class="brainrot-preview-caption-modifiers">- ${renderModifierIcons(modifiers, 'preview', false)}</span>` : ''}</div><button type="button" class="brainrot-preview-save" data-save-brainrot-preview>Salvar</button></div>
   </aside>`;
+}
+
+async function imageBlobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener('load', () => resolve(reader.result));
+    reader.addEventListener('error', () => reject(reader.error ?? new Error('Não foi possível ler uma imagem do preview.')));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function inlinePreviewStyles(source, clone) {
+  const computed = getComputedStyle(source);
+  for (let index = 0; index < computed.length; index += 1) {
+    const property = computed[index];
+    clone.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
+  }
+  for (let index = 0; index < source.children.length; index += 1) {
+    inlinePreviewStyles(source.children[index], clone.children[index]);
+  }
+}
+
+async function downloadBrainrotPreview(button) {
+  const preview = button.closest('[data-item-preview]');
+  if (!preview) return;
+  try {
+    const bounds = preview.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) throw new Error('O preview não está visível para salvar.');
+    const clone = preview.cloneNode(true);
+    inlinePreviewStyles(preview, clone);
+    clone.style.width = `${bounds.width}px`;
+    clone.style.height = `${bounds.height}px`;
+    button.disabled = true;
+
+    const images = [...clone.querySelectorAll('img')];
+    await Promise.all(images.map(async (image) => {
+      if (image.hidden || !image.src || image.src.startsWith('data:')) return;
+      const response = await fetch(image.src, { mode: 'cors' });
+      if (!response.ok) throw new Error(`Não foi possível carregar uma imagem do preview (HTTP ${response.status}).`);
+      image.src = await imageBlobToDataUrl(await response.blob());
+    }));
+
+    const serialized = new XMLSerializer().serializeToString(clone);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="0 0 ${bounds.width} ${bounds.height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${serialized}</div></foreignObject></svg>`;
+    const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+    try {
+      const image = new Image();
+      image.src = svgUrl;
+      await image.decode();
+      const scale = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(bounds.width * scale);
+      canvas.height = Math.ceil(bounds.height * scale);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Não foi possível preparar a imagem para download.');
+      context.scale(scale, scale);
+      context.drawImage(image, 0, 0, bounds.width, bounds.height);
+      const png = await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível gerar o arquivo PNG.')), 'image/png');
+      });
+      const downloadUrl = URL.createObjectURL(png);
+      const link = document.createElement('a');
+      const name = preview.querySelector('.brainrot-preview-caption strong')?.textContent?.trim() || 'brainrot';
+      link.href = downloadUrl;
+      link.download = `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, '-').toLocaleLowerCase('pt-BR') || 'brainrot'}.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      showToast('Imagem do brainrot salva no computador.');
+    } finally {
+      URL.revokeObjectURL(svgUrl);
+    }
+  } catch (error) {
+    console.error('Não foi possível salvar a imagem do brainrot.', error);
+    showToast(error.message || 'Não foi possível salvar a imagem do brainrot.', true);
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
 }
 
 function renderModifierCopyRow(brainrotName, baseIncome, effects, mutations, order) {
@@ -1999,6 +2076,10 @@ document.querySelector('#app').addEventListener('click', (event) => {
   }
   if (target.hasAttribute('data-save-preview-income')) {
     savePreviewIncome(target);
+    return;
+  }
+  if (target.hasAttribute('data-save-brainrot-preview')) {
+    downloadBrainrotPreview(target);
     return;
   }
   if (target.hasAttribute('data-cancel-preview-income')) {

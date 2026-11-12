@@ -208,6 +208,39 @@
   text-transform: uppercase;
 }
 
+.brainrot-preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.brainrot-preview-footer .brainrot-preview-caption {
+  flex: 1 1 auto;
+  width: auto;
+  padding-top: 0;
+}
+
+.brainrot-preview-save {
+  flex: 0 0 auto;
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #00a9e8;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.brainrot-preview-save:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .brainrot-preview-caption > strong {
   font-weight: 700;
 }
